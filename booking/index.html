@@ -41,31 +41,14 @@ h3{margin:0 0 6px;font-size:.92rem;font-weight:700}
 
 /* ===== Header ===== */
 .top{background:var(--header-bg);color:var(--header-ink);padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:3px solid var(--accent)}
-.top-inner{max-width:1440px;margin:0 auto}
 h1{margin:0;font-size:1.05rem;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .logo{display:inline-flex;border-radius:7px;flex:none}
 .logo img{width:22px;height:21px;background:#FFFFFF;border-radius:6px;padding:2px;box-sizing:content-box;display:block}
 .role{font-size:.68rem;font-weight:500;background:var(--accent);color:#FFFFFF;padding:2px 8px;border-radius:20px;letter-spacing:0}
 .clock{margin:1px 0 0;color:var(--muted);font-size:.72rem}
-.top-inner{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.top-inner{max-width:1440px;margin:0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .logout{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:3px 8px;font-size:.72rem;cursor:pointer;flex:none}
-.login{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;align-items:center;overflow-y:auto;
-  padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}
-.login::before{content:"";position:absolute;left:0;right:0;top:0;height:300px;background:var(--brand);border-bottom:4px solid var(--accent);z-index:-1}
-.login-hero{text-align:center;color:#FFFFFF;padding:calc(52px + env(safe-area-inset-top,0px)) 0 26px}
-.login-hero img{width:42px;height:40px;background:#FFFFFF;border-radius:12px;padding:7px;box-sizing:content-box;display:block;margin:0 auto}
-.login-hero h2{margin:14px 0 2px;font-size:1.35rem;color:#FFFFFF;letter-spacing:-.02em}
-.login-hero p{margin:0;color:#CFE0F3;font-size:.82rem}
-.login-box{max-width:360px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,40,90,.14)}
-.login-box label.f{margin-top:0}
-.pw{position:relative}
-.pw input{padding-right:58px;letter-spacing:.08em}
-.pw input::placeholder{letter-spacing:0}
-.pw-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--brand);font-size:.78rem;font-weight:500;padding:6px 10px;cursor:pointer}
-.login-help{margin-top:12px;text-align:center;line-height:1.5}
-.login-back{margin-top:18px;color:var(--muted);font-size:.8rem;text-decoration:none}
-.login-back:hover{text-decoration:underline}
-.banner{max-width:1180px;margin:12px auto 0;padding:12px 16px;border-radius:10px;background:var(--note-soft);border:1px solid var(--line)}
+.banner{max-width:1440px;margin:12px auto 0;padding:12px 16px;border-radius:10px;background:var(--note-soft);border:1px solid var(--line)}
 
 /* ===== Layout ===== */
 main{max-width:1440px;margin:0 auto;padding:8px 8px 14px}
@@ -101,8 +84,32 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 fieldset{border:0;padding:0;margin:0;min-width:0}
 fieldset:disabled{opacity:.55}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.row2 label.f{margin-top:0}
 .mt{margin-top:9px}
+.hint{font-size:.74rem;color:var(--muted);margin:6px 0 0}
+.panel-hint{margin:-6px 0 6px}
+.flush{margin:0}
+.inline-select{width:auto;min-height:32px;padding:3px 6px;font-size:16px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:6px 12px;min-height:36px;border-radius:8px;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#FFFFFF;font-weight:700;width:100%;margin-top:12px;padding:9px;font-size:.95rem}
+.btn.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
+.btn.solid{background:var(--ink);color:var(--surface);border-color:var(--ink);font-weight:500}
+.btn.danger{color:var(--danger)}
+.btn.warn{background:var(--danger);border-color:var(--danger);color:#FFFFFF;font-weight:500}
+.btn.sm{min-height:28px;padding:2px 9px;font-size:.76rem}
+.msg{margin-top:8px;padding:7px 10px;border-radius:9px;font-size:.9rem;display:none;white-space:pre-line}
+.msg.err{display:block;background:var(--danger-soft);color:var(--danger)}
+.msg.ok{display:block;background:var(--air-soft);color:var(--air)}
+
+/* ===== Booking form ===== */
+#form{border-top:4px solid var(--accent)}
 #formFields > label.f{margin-top:9px}
+.edit-actions{margin-top:6px}
+#form.flash{animation:flash 1.2s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){#form.flash{animation:none}}
 .date-head{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
 .inline-check{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;color:var(--ink);cursor:pointer;margin:9px 0 3px;white-space:nowrap}
 .inline-check input{width:16px;height:16px;margin:0}
@@ -112,27 +119,6 @@ fieldset:disabled{opacity:.55}
 .multi-opts{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .multi-opts .inline-check{margin:6px 0 0}
 .multi-opts .hint{margin:6px 0 0}
-.msg{white-space:pre-line}
-.tag.range{background:var(--day-soft);color:var(--brand)}
-.row2 label.f{margin-top:0}
-.hint{font-size:.74rem;color:var(--muted);margin:6px 0 0}
-.inline-select{width:auto;min-height:32px;padding:3px 6px;font-size:16px}
-
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:6px 12px;min-height:36px;border-radius:8px;cursor:pointer}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.btn.primary{background:var(--brand);border-color:var(--brand);color:#FFFFFF;font-weight:700;width:100%;margin-top:12px;padding:9px;font-size:.95rem}
-.btn.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent)}
-.btn.ghost{background:transparent;width:100%;margin-top:6px}
-.btn.solid{background:var(--ink);color:var(--surface);border-color:var(--ink);font-weight:500}
-.btn.danger{color:var(--danger)}
-.btn.warn{background:var(--danger);border-color:var(--danger);color:#FFFFFF;font-weight:500}
-.btn.sm{min-height:28px;padding:2px 9px;font-size:.76rem}
-.msg{margin-top:8px;padding:7px 10px;border-radius:9px;font-size:.9rem;display:none}
-.msg.err{display:block;background:var(--danger-soft);color:var(--danger)}
-.msg.ok{display:block;background:var(--air-soft);color:var(--air)}
-
-/* ===== Booking form ===== */
-#form{border-top:4px solid var(--accent)}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg label{display:flex;align-items:center;justify-content:center;min-height:36px;padding:4px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:.84rem;background:var(--bg);text-align:center}
@@ -149,8 +135,7 @@ fieldset:disabled{opacity:.55}
 /* ===== Board ===== */
 .datenav{display:flex;align-items:center;gap:6px}
 .datenav input{flex:1 1 0;width:auto;min-width:0}
-.datenav .btn{flex:none}
-.datenav .btn{min-width:38px;min-height:38px;padding:4px 10px}
+.datenav .btn{flex:none;min-width:38px;min-height:38px;padding:4px 10px}
 .summary{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 0;font-size:.78rem;color:var(--muted)}
 .past-note{margin:8px 0 0;padding:6px 10px;border-radius:8px;background:var(--note-soft);color:var(--note);font-size:.78rem}
 
@@ -179,12 +164,13 @@ fieldset:disabled{opacity:.55}
 .cell .nm{display:none;width:100%;font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 @media (min-width:900px){ .cell{min-height:86px} .cell .nm{display:block} .cell .dots{display:none} }
 .cards{display:flex;flex-direction:column;gap:6px;margin-top:6px}
-.card{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px 7px 10px;border:1px solid var(--line);border-left:4px solid var(--time);border-radius:10px;background:var(--surface)}
+.card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px 7px 10px;border:1px solid var(--line);border-left:4px solid var(--time);border-radius:10px;background:var(--surface)}
 .card.day{border-left-color:var(--day)}
-.card.pending{opacity:.65}
 .card.air{border-left-color:var(--air)}
+.card.pending{opacity:.65}
 .when{display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
-.when b{font-size:.9rem;font-weight:700}
+.when b{font-size:.9rem;font-weight:700;white-space:nowrap}
+.when b.all{font-size:.72rem}
 .when span{font-size:.72rem;color:var(--muted)}
 .what{min-width:0}
 .who{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-weight:700;font-size:.9rem}
@@ -198,14 +184,13 @@ fieldset:disabled{opacity:.55}
 .empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:.85rem}
 
 .tag{display:inline-block;padding:1px 6px;border-radius:20px;font-size:.66rem;font-weight:500}
-.tag.day{background:var(--day-soft)}
 .tag.air{background:var(--air-soft);color:var(--air)}
-.tag.time{background:var(--time-soft);color:var(--time)}
+.tag.range{background:var(--day-soft);color:var(--brand)}
 .tag.mine{background:var(--note-soft);color:var(--note)}
 .tag.off{background:var(--danger-soft);color:var(--danger)}
 .plate{display:inline-flex;align-items:center;background:#FFFFFF;color:#111418;border:1.5px solid #111418;border-radius:3px;padding:0 5px;font-weight:700;letter-spacing:.04em;font-size:.72rem;line-height:1.5;white-space:nowrap}
 
-/* Timeline (wide screens only) */
+/* Phone vs PC: the board shows cards on phones, the timeline / week grid on PC */
 .wide-only{display:none}
 @media (min-width:900px){ .wide-only{display:block} .narrow-only{display:none!important} }
 
@@ -229,11 +214,6 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 .wk td.addable{cursor:pointer;position:relative}
 .wk td.addable:hover{background:var(--time-soft)}
 .wk td.addable:empty:hover::after,.tl-track.addable:hover:not(:has(.bar:hover))::after{content:"+ 등록";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:.7rem;color:var(--brand);font-weight:500;pointer-events:none}
-.tl-track.addable{cursor:pointer}
-.tl-track.addable:hover{background-color:color-mix(in srgb, var(--time-soft) 50%, transparent)}
-#form.flash{animation:flash 1.2s ease-out}
-@keyframes flash{0%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
-@media (prefers-reduced-motion:reduce){#form.flash{animation:none}}
 .wk-item{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--time);background:var(--time-soft);border-radius:5px;padding:3px 5px;margin-bottom:3px;color:var(--ink);cursor:default;font-size:.72rem;line-height:1.35}
 .wk-item:last-child{margin-bottom:0}
 .wk-item[data-action]{cursor:pointer}
@@ -244,6 +224,8 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 .wk-item span{display:block;overflow-wrap:anywhere}
 .wk-item .t{font-weight:700}
 .wk-item .wk-memo{margin-top:1px;padding-top:2px;border-top:1px dashed var(--line);color:var(--muted);font-size:.68rem}
+
+/* Day timeline (PC) */
 .timeline-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:14px}
 .timeline{min-width:720px}
 .tl-row{display:grid;grid-template-columns:120px 1fr;border-bottom:1px solid var(--line);min-height:64px}
@@ -253,6 +235,8 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 .tl-label small{color:var(--muted);font-size:.76rem}
 .tl-track{position:relative}
 .tl-row.off .tl-label{opacity:.6}
+.tl-track.addable{cursor:pointer}
+.tl-track.addable:hover{background-color:color-mix(in srgb, var(--time-soft) 50%, transparent)}
 .tl-hours{position:relative;height:28px}
 .tl-hours span{position:absolute;top:6px;font-size:.74rem;color:var(--muted);transform:translateX(-50%)}
 .tl-hours span:first-child{transform:none;left:4px!important}
@@ -283,9 +267,28 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 .check.changed{background:var(--time-soft)}
 .avail-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .avail-status{font-size:.78rem;color:var(--muted);margin:6px 0 0}
+.chips-title{margin-top:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:4px 10px;font-size:.76rem;cursor:pointer}
 .chip[aria-current="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+
+/* ===== Access-code screen ===== */
+.login{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;align-items:center;overflow-y:auto;
+  padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.login::before{content:"";position:absolute;left:0;right:0;top:0;height:300px;background:var(--brand);border-bottom:4px solid var(--accent);z-index:-1}
+.login-hero{text-align:center;color:#FFFFFF;padding:calc(52px + env(safe-area-inset-top,0px)) 0 26px}
+.login-hero img{width:42px;height:40px;background:#FFFFFF;border-radius:12px;padding:7px;box-sizing:content-box;display:block;margin:0 auto}
+.login-hero h2{margin:14px 0 2px;font-size:1.35rem;color:#FFFFFF;letter-spacing:-.02em}
+.login-hero p{margin:0;color:#CFE0F3;font-size:.82rem}
+.login-box{max-width:360px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,40,90,.14)}
+.login-box label.f{margin-top:0}
+.pw{position:relative}
+.pw input{padding-right:58px;letter-spacing:.08em}
+.pw input::placeholder{letter-spacing:0}
+.pw-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--brand);font-size:.78rem;font-weight:500;padding:6px 10px;cursor:pointer}
+.login-help{margin-top:12px;text-align:center;line-height:1.5}
+.login-back{margin-top:18px;color:var(--muted);font-size:.8rem;text-decoration:none}
+.login-back:hover{text-decoration:underline}
 
 /* ===== Dialog & toast ===== */
 .modal{position:fixed;inset:0;z-index:50;background:rgba(15,19,24,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
@@ -346,7 +349,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
           </div>
 
           <div class="sub" id="subDay">
-            <p class="hint" style="margin:0">그날 하루 동안 차량과 기사를 묶어 둡니다.</p>
+            <p class="hint flush">그날 하루 동안 차량과 기사를 묶어 둡니다.</p>
           </div>
 
           <div class="sub" id="subAir" hidden>
@@ -369,7 +372,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
           <input type="text" id="fPurpose" placeholder="예: 스나얀 사무실 → 쿠닝안 거래처 미팅" autocomplete="off">
 
           <button type="submit" class="btn primary" id="submitBtn">배차 등록</button>
-          <div class="row2" id="editActions" hidden style="margin-top:6px"><button type="button" class="btn" id="cancelEdit">수정 취소</button><button type="button" class="btn danger" id="deleteEdit">이 배차 삭제</button></div>
+          <div class="row2 edit-actions" id="editActions" hidden><button type="button" class="btn" id="cancelEdit">수정 취소</button><button type="button" class="btn danger" id="deleteEdit">이 배차 삭제</button></div>
         </fieldset>
         <div class="msg" id="msg" role="status"></div>
       </form>
@@ -378,7 +381,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     <!-- ===== Board ===== -->
     <section class="view" id="view-board">
       <div class="panel">
-        <div class="modes" role="group" aria-label="보기 단위">
+        <div class="modes" id="boardModes" role="group" aria-label="보기 단위">
           <button type="button" data-mode="day" aria-pressed="true">일</button>
           <button type="button" data-mode="week" aria-pressed="false">주</button>
           <button type="button" data-mode="month" aria-pressed="false">월</button>
@@ -409,7 +412,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     <div class="mpane" data-pane="vehicles">
       <div class="panel">
         <h2>차량 목록</h2>
-        <p class="hint" style="margin:-6px 0 6px">‘기본 제외’는 모든 날짜에서 빠집니다. 기본 기사를 정해 두면 배차 등록 때 그 기사를 고르면 이 차량이 자동으로 선택됩니다.</p>
+        <p class="hint panel-hint">‘기본 제외’는 모든 날짜에서 빠집니다. 기본 기사를 정해 두면 배차 등록 때 그 기사를 고르면 이 차량이 자동으로 선택됩니다.</p>
         <div id="vehicleList"></div>
         <form class="add" id="addVehicle">
           <input type="text" id="vPlate" placeholder="번호판 (예: B 1234 ABC)" aria-label="번호판" required autocomplete="off">
@@ -417,30 +420,30 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
           <button class="btn" type="submit">차량 추가</button>
         </form>
       </div>
-        <div class="panel" data-av="vehicles">
-          <h2>일자별 가용 차량</h2>
-          <p class="hint" style="margin-top:-4px">따로 정하지 않은 날짜는 위 목록의 기본 설정을 따릅니다. 기간을 고르고, 그 기간에 쓸 수 있는 차량만 체크해 저장하세요.</p>
-          <div class="row2" style="margin-top:8px">
-            <div><label class="f">시작일</label><input type="date" data-role="from" aria-label="차량 가용 시작일"></div>
-            <div><label class="f">종료일 (하루면 비워 두기)</label><input type="date" data-role="to" aria-label="차량 가용 종료일"></div>
-          </div>
-          <p class="avail-status" data-role="status"></p>
-          <div class="checks" data-role="box"></div>
-          <div class="avail-actions">
-            <button type="button" class="btn solid" data-role="save" disabled>저장</button>
-            <button type="button" class="btn" data-role="undo" disabled>변경 취소</button>
-            <button type="button" class="btn danger" data-role="reset">이 기간 지정 해제</button>
-          </div>
-          <div class="msg" data-role="msg" role="status"></div>
-          <p class="avail-status" style="margin-top:12px">차량 설정이 있는 날짜</p>
-          <div class="chips" data-role="list"></div>
+      <div class="panel" data-av="vehicles">
+        <h2>일자별 가용 차량</h2>
+        <p class="hint panel-hint">따로 정하지 않은 날짜는 위 목록의 기본 설정을 따릅니다. 기간을 고르고, 그 기간에 쓸 수 있는 차량만 체크해 저장하세요.</p>
+        <div class="row2 mt">
+          <div><label class="f">시작일</label><input type="date" data-role="from" aria-label="차량 가용 시작일"></div>
+          <div><label class="f">종료일 (하루면 비워 두기)</label><input type="date" data-role="to" aria-label="차량 가용 종료일"></div>
         </div>
+        <p class="avail-status" data-role="status"></p>
+        <div class="checks" data-role="box"></div>
+        <div class="avail-actions">
+          <button type="button" class="btn solid" data-role="save" disabled>저장</button>
+          <button type="button" class="btn" data-role="undo" disabled>변경 취소</button>
+          <button type="button" class="btn danger" data-role="reset">이 기간 지정 해제</button>
+        </div>
+        <div class="msg" data-role="msg" role="status"></div>
+        <p class="avail-status chips-title">차량 설정이 있는 날짜</p>
+        <div class="chips" data-role="list"></div>
+      </div>
     </div>
 
     <div class="mpane" data-pane="drivers" hidden>
       <div class="panel">
         <h2>운전기사 목록</h2>
-        <p class="hint" style="margin:-6px 0 6px">‘기본 제외’는 모든 날짜에서 빠집니다.</p>
+        <p class="hint panel-hint">‘기본 제외’는 모든 날짜에서 빠집니다.</p>
         <div id="driverList"></div>
         <form class="add" id="addDriver">
           <input type="text" id="dName" placeholder="이름" aria-label="이름" required autocomplete="off">
@@ -448,30 +451,30 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
           <button class="btn" type="submit">기사 추가</button>
         </form>
       </div>
-        <div class="panel" data-av="drivers">
-          <h2>일자별 가용 기사</h2>
-          <p class="hint" style="margin-top:-4px">따로 정하지 않은 날짜는 위 목록의 기본 설정을 따릅니다. 기간을 고르고, 그 기간에 쓸 수 있는 기사만 체크해 저장하세요.</p>
-          <div class="row2" style="margin-top:8px">
-            <div><label class="f">시작일</label><input type="date" data-role="from" aria-label="기사 가용 시작일"></div>
-            <div><label class="f">종료일 (하루면 비워 두기)</label><input type="date" data-role="to" aria-label="기사 가용 종료일"></div>
-          </div>
-          <p class="avail-status" data-role="status"></p>
-          <div class="checks" data-role="box"></div>
-          <div class="avail-actions">
-            <button type="button" class="btn solid" data-role="save" disabled>저장</button>
-            <button type="button" class="btn" data-role="undo" disabled>변경 취소</button>
-            <button type="button" class="btn danger" data-role="reset">이 기간 지정 해제</button>
-          </div>
-          <div class="msg" data-role="msg" role="status"></div>
-          <p class="avail-status" style="margin-top:12px">기사 설정이 있는 날짜</p>
-          <div class="chips" data-role="list"></div>
+      <div class="panel" data-av="drivers">
+        <h2>일자별 가용 기사</h2>
+        <p class="hint panel-hint">따로 정하지 않은 날짜는 위 목록의 기본 설정을 따릅니다. 기간을 고르고, 그 기간에 쓸 수 있는 기사만 체크해 저장하세요.</p>
+        <div class="row2 mt">
+          <div><label class="f">시작일</label><input type="date" data-role="from" aria-label="기사 가용 시작일"></div>
+          <div><label class="f">종료일 (하루면 비워 두기)</label><input type="date" data-role="to" aria-label="기사 가용 종료일"></div>
         </div>
+        <p class="avail-status" data-role="status"></p>
+        <div class="checks" data-role="box"></div>
+        <div class="avail-actions">
+          <button type="button" class="btn solid" data-role="save" disabled>저장</button>
+          <button type="button" class="btn" data-role="undo" disabled>변경 취소</button>
+          <button type="button" class="btn danger" data-role="reset">이 기간 지정 해제</button>
+        </div>
+        <div class="msg" data-role="msg" role="status"></div>
+        <p class="avail-status chips-title">기사 설정이 있는 날짜</p>
+        <div class="chips" data-role="list"></div>
+      </div>
     </div>
 
     <div class="mpane" data-pane="users" hidden>
       <div class="panel">
         <h2>사용자 목록</h2>
-        <p class="hint" style="margin:-6px 0 6px">기본 기사를 정해 두면 배차 등록 때 사용자를 고르면 기사와 그 기사의 기본 차량이 자동으로 선택됩니다.</p>
+        <p class="hint panel-hint">기본 기사를 정해 두면 배차 등록 때 사용자를 고르면 기사와 그 기사의 기본 차량이 자동으로 선택됩니다.</p>
         <div id="userList"></div>
         <form class="add" id="addUser">
           <input type="text" id="uName" placeholder="이름" aria-label="이름" required autocomplete="off">
@@ -495,10 +498,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalText">
   <div class="modal-box">
     <p id="modalText"></p>
-    <div class="modal-actions">
-      <button type="button" class="btn" id="modalNo">취소</button>
-      <button type="button" class="btn warn" id="modalYes">확인</button>
-    </div>
+    <div class="modal-actions"></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -540,9 +540,10 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const addDays=(iso,n) => { const d=new Date(iso+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
   const fmtMD=iso => { const d=new Date(iso+'T12:00:00Z'); return `${d.getUTCMonth()+1}/${d.getUTCDate()}`; };
   const dateRange=(from,to) => { const out=[]; for (let d=from; d<=to && out.length<93; d=addDays(d,1)) out.push(d); return out; };
-  // Usage types and weekdays are shown in Indonesian.
-  const typeLabel=t => ({day:'Seharian', air:'Bandara', time:'Jam tertentu'})[t] || t;
+  const isWide=() => matchMedia('(min-width:900px)').matches;   // PC layout
+  // Usage types and weekdays are shown in Indonesian (Seharian = all day, Bandara = airport).
   const timeText=b => b.type==='day' ? 'Seharian' : `${fromMin(b.start)}–${fromMin(b.end)}`;
+  const DOW=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];   // Minggu, Senin, … Sabtu
 
   // Calls the Apps Script API. text/plain avoids a CORS preflight; the server returns the full data set after every change.
   const CODE_KEY='bmk-access-code';
@@ -560,9 +561,12 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const errText=e => (e && e.message) || '처리하지 못했습니다. 잠시 후 다시 시도하세요.';
 
   /* ===== State ===== */
-  let me={email:'', isAdmin:false}, loaded=false;
+  let me={isAdmin:false}, loaded=false;
   let vehicles=[], drivers=[], users=[], bookings=[], availability={};
-  let editingId=null, view='book';
+  let view='book', editingId=null;
+  let vehicleLocked=false;      // vehicle picked by hand: keep it when user/driver change
+  let mode='day'; try { mode=localStorage.getItem('bmk-board-mode')||'day'; } catch(e){}
+  if (!['day','week','month'].includes(mode)) mode='day';
 
   /* ===== Lookups & rules ===== */
   const vById=id => vehicles.find(v => v.id===id);
@@ -630,7 +634,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   function tick(){
     const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:TZ,month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false})
       .formatToParts(new Date()).map(x => [x.type, x.value]));
-    const wd={Sun:'Min',Mon:'Sen',Tue:'Sel',Wed:'Rab',Thu:'Kam',Fri:'Jum',Sat:'Sab'}[p.weekday];
+    const wd=DOW[['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday)];
     $('clock').textContent=`자카르타 ${p.month}월 ${p.day}일 (${wd}) ${p.hour==='24'?'00':p.hour}:${p.minute} (WIB) 기준`;
     $('fDate').min=jktToday();
     if (!me.isAdmin) $('boardDate').min=jktToday();
@@ -688,7 +692,6 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   $('fDate').addEventListener('change', fillSelects);
   // User → their default driver → that driver's default vehicle. Both stay editable.
   // Once the vehicle has been picked by hand it stays put until the form is reset.
-  let vehicleLocked=false;
   $('fVehicle').addEventListener('change', () => { vehicleLocked=true; });
   $('fRequester').addEventListener('change', () => {
     const u=uById($('fRequester').value), date=$('fDate').value;
@@ -765,7 +768,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     if (multi && mode==='day') setMode('week');
     renderBoard();
     notify(wasEdit ? '배차를 수정했습니다.' : multi ? `${dates.length}일 배차를 등록했습니다.` : '배차를 등록했습니다.');
-    if (!matchMedia('(min-width:900px)').matches) go('board');
+    if (!isWide()) go('board');
     try { await (multi ? mutate('saveBookings', [b, dates]) : mutate('saveBooking', [b])); }
     catch(err){
       // Undo and put the entry back in the form so nothing has to be retyped.
@@ -846,20 +849,18 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   }
 
   /* ===== Board: day / week / month ===== */
-  const DOW=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];   // Minggu, Senin, … Sabtu
   const dowOf=iso => new Date(iso+'T12:00:00Z').getUTCDay();
   const weekStart=iso => addDays(iso, -((dowOf(iso)+6)%7));            // weeks start on Monday
   const monthStart=iso => iso.slice(0,8)+'01';
   const addMonths=(iso,n) => { const d=new Date(monthStart(iso)+'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth()+n); return d.toISOString().slice(0,10); };
   const mdw=iso => `${fmtMD(iso)} (${DOW[dowOf(iso)]})`;
   const dayList=date => bookings.filter(b => b.date===date).sort((a,b) => a.start-b.start);
-  let mode='day'; try { mode=localStorage.getItem('bmk-board-mode')||'day'; } catch(e){}
 
   function setMode(m){
     mode=m; try { localStorage.setItem('bmk-board-mode', m); } catch(e){}
-    document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode===m));
+    document.querySelectorAll('#boardModes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode===m));
   }
-  document.querySelectorAll('.modes button').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.mode); renderBoard(); }));
+  document.querySelectorAll('#boardModes button').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.mode); renderBoard(); }));
   setMode(mode);
 
   const periodStart=date => mode==='week' ? weekStart(date) : mode==='month' ? monthStart(date) : date;
@@ -886,7 +887,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   function cardHtml(b){
     const v=vById(b.vehicleId), d=dById(b.driverId), u=uById(b.requesterId);
     const memo=[b.type==='air' ? b.flight : '', b.purpose].filter(Boolean).join(' · ');
-    const when = b.type==='day' ? '<b>Seharian</b>' : `<b>${fromMin(b.start)}</b><span>~ ${fromMin(b.end)}</span>`;
+    const when = b.type==='day' ? '<b class="all">Seharian</b>' : `<b>${fromMin(b.start)}</b><span>~ ${fromMin(b.end)}</span>`;
     if (b._pending) return `<article class="card ${esc(b.type)} pending">
       <div class="when">${when}</div>
       <div class="what"><div class="pair">
@@ -951,7 +952,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     $('timeline').innerHTML=html;
   }
 
-  // Seven days from Monday, each with its bookings; tapping a day header opens that day.
+  // Phones: seven days from Monday, each with its cards; tapping a day header opens that day.
   function renderWeek(date){
     const start=weekStart(date), today=jktToday(), days=[0,1,2,3,4,5,6].map(i => addDays(start,i));
     const total=days.reduce((n,d) => n+dayList(d).length, 0);
@@ -981,7 +982,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       return `<td class="${cls}${addable?' addable':''}" ${addable?`data-action="prefill" data-date="${d}" data-vehicle="${esc(v.id)}" title="${esc(v.plate)} · ${mdw(d)} 새 배차 등록"`:''}>${list.map(b => {
         const dr=dById(b.driverId), u=uById(b.requesterId);
         const editable=canModify(b) && !b._pending;
-        const time=b.type==='day' ? 'Seharian' : `${fromMin(b.start)}–${fromMin(b.end)}`;
+        const time=timeText(b);
         const tip=`${time} · ${u?u.name:''} · ${dr?dr.name:''}${b.flight?' · '+b.flight:''}${b.purpose?' · '+b.purpose:''}`;
         return `<button type="button" class="wk-item ${esc(b.type)}${b._pending?' pending':''}" ${editable?`data-action="edit" data-id="${esc(b.id)}"`:''} title="${esc(tip)}">
           <span class="t">${time}${b.type==='air'?' Bandara':''}</span><span>${esc(u?u.name:'-')}</span><span class="muted">${esc(dr?dr.name:'-')}</span>${b.flight||b.purpose?`<span class="wk-memo">${esc([b.flight,b.purpose].filter(Boolean).join(' · '))}</span>`:''}</button>`;
@@ -999,7 +1000,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const inMonth=days.filter(d => d.slice(0,7)===month);
     const total=inMonth.reduce((n,d) => n+dayList(d).length, 0);
     $('listTitle').textContent=`${first.slice(0,4)}년 ${Number(first.slice(5,7))}월 · 배차 ${total}건`;
-    $('usage').textContent='날짜를 누르면 그날 배차를 봅니다';
+    $('usage').textContent = isWide() ? '날짜 칸: 새 배차 등록 · 날짜 숫자: 그날 보기' : '날짜를 누르면 그날 배차를 봅니다';
     if (!loaded){ $('cards').innerHTML='<p class="empty">불러오는 중…</p>'; return; }
     const head=['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(w => `<div class="dow${w==='Min'?' sun':''}">${w}</div>`).join('');
     const cells=days.map(d => {
@@ -1111,7 +1112,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const list=Object.keys(availability).filter(d => d>=t && listFor(kind,d)).sort();
     avEl(kind,'list').innerHTML = list.length
       ? list.map(d => `<button type="button" class="chip" data-action="pick-date" data-kind="${kind}" data-date="${esc(d)}" aria-current="${dates.length===1 && d===dates[0]}">${fmtMD(d)}</button>`).join('')
-      : '<span class="avail-status" style="margin:0">없음</span>';
+      : '<span class="avail-status flush">없음</span>';
   }
   function clearKind(kind){ avChanges[kind]={}; avEl(kind,'msg').className='msg'; }
   Object.keys(KINDS).forEach(kind => {
@@ -1165,7 +1166,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     if (action==='edit') return startEdit(id);
     if (action==='delete') return removeBooking(id);
     if (action==='prefill'){
-      if (matchMedia('(min-width:900px)').matches) return prefill(el.dataset.date, el.dataset.vehicle);
+      if (isWide()) return prefill(el.dataset.date, el.dataset.vehicle);
       if (el.dataset.date){ setMode('day'); $('boardDate').value=el.dataset.date; return renderBoard(); }
       return;
     }
