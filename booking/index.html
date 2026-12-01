@@ -676,6 +676,9 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   }
   $('fDate').addEventListener('change', fillSelects);
   // User → their default driver → that driver's default vehicle. Both stay editable.
+  // Once the vehicle has been picked by hand it stays put until the form is reset.
+  let vehicleLocked=false;
+  $('fVehicle').addEventListener('change', () => { vehicleLocked=true; });
   $('fRequester').addEventListener('change', () => {
     const u=uById($('fRequester').value), date=$('fDate').value;
     if (!u || !dById(u.defaultDriverId) || !dOk(u.defaultDriverId,date)) return;
@@ -683,6 +686,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     $('fDriver').dispatchEvent(new Event('change'));
   });
   $('fDriver').addEventListener('change', () => {
+    if (vehicleLocked) return;
     const v=defaultVehicleOf($('fDriver').value, $('fDate').value);
     if (v) $('fVehicle').value=v.id;
   });
@@ -763,7 +767,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   });
 
   function resetEdit(){
-    editingId=null;
+    editingId=null; vehicleLocked=false;
     $('multi').checked=false; $('multiToggle').hidden=false; updateMulti();
     $('formTitle').textContent='새 배차 등록'; $('submitBtn').textContent='배차 등록';
     $('editActions').hidden=true; $('fPurpose').value=''; $('aFlight').value='';
@@ -778,6 +782,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   }
   function fillForm(b, isEdit){
     editingId = isEdit ? b.id : null;
+    vehicleLocked = true;   // keep the vehicle already on this booking
     $('multi').checked=false; $('multiToggle').hidden=isEdit; updateMulti();   // an edit changes one day only
     $('fDate').value=b.date; fillSelects();
     $('fRequester').value=uById(b.requesterId) ? b.requesterId : '';
