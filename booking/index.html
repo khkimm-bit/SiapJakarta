@@ -436,7 +436,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       </div>
       <div class="panel" data-av="vehicles">
         <h2>일자별 가용 차량</h2>
-        <p class="hint panel-hint">따로 정하지 않은 날짜는 위 목록의 기본 설정을 따릅니다. 기간을 고르고, 그 기간에 쓸 수 있는 차량만 체크해 저장하세요.</p>
+        <p class="hint panel-hint">따로 정하지 않은 날짜는 위 목록의 기본 설정을 따릅니다. 기간을 고르고, 그 기간에 쓸 수 있는 차량만 체크해 저장하세요. 나중에 추가한 차량은 자동으로 기본 설정을 따릅니다.</p>
         <div class="row2 mt">
           <div><label class="f">시작일</label><input type="date" data-role="from" aria-label="차량 가용 시작일"></div>
           <div><label class="f">종료일 (하루면 비워 두기)</label><input type="date" data-role="to" aria-label="차량 가용 종료일"></div>
@@ -467,7 +467,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       </div>
       <div class="panel" data-av="drivers">
         <h2>일자별 가용 기사</h2>
-        <p class="hint panel-hint">따로 정하지 않은 날짜는 위 목록의 기본 설정을 따릅니다. 기간을 고르고, 그 기간에 쓸 수 있는 기사만 체크해 저장하세요.</p>
+        <p class="hint panel-hint">따로 정하지 않은 날짜는 위 목록의 기본 설정을 따릅니다. 기간을 고르고, 그 기간에 쓸 수 있는 기사만 체크해 저장하세요. 나중에 추가한 기사는 자동으로 기본 설정을 따릅니다.</p>
         <div class="row2 mt">
           <div><label class="f">시작일</label><input type="date" data-role="from" aria-label="기사 가용 시작일"></div>
           <div><label class="f">종료일 (하루면 비워 두기)</label><input type="date" data-role="to" aria-label="기사 가용 종료일"></div>
@@ -587,10 +587,17 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const dById=id => drivers.find(d => d.id===id);
   const uById=id => users.find(u => u.id===id);
   const uLabel=u => u.name + (u.dept ? ' · '+u.dept : '');
-  // Vehicles and drivers are set per date independently; null means that kind follows the defaults.
+  // Per date, vehicles and drivers each keep only exceptions to the defaults: {off:[ids], on:[ids]} or null.
+  // Anything not listed (including items added later) follows its default (기본 가용 / 기본 제외).
   function listFor(kind,date){ const a=availability[date]; return a && a[kind] ? a[kind] : null; }
-  function vOk(id,date){ const l=listFor('vehicles',date); if (l) return l.includes(id); const v=vById(id); return !v || v.active!==false; }
-  function dOk(id,date){ const l=listFor('drivers',date); if (l) return l.includes(id); const d=dById(id); return !d || d.active!==false; }
+  function isOn(kind,item,date){
+    const ex=listFor(kind,date);
+    if (ex && ex.off.includes(item.id)) return false;
+    if (ex && ex.on.includes(item.id)) return true;
+    return item.active!==false;
+  }
+  function vOk(id,date){ const v=vById(id); return !v || isOn('vehicles',v,date); }
+  function dOk(id,date){ const d=dById(id); return !d || isOn('drivers',d,date); }
   const defaultVehicleOf=(driverId,date) => vehicles.find(v => v.defaultDriverId===driverId && vOk(v.id,date));
   const canModify=b => b.date >= jktToday();
 
@@ -1095,7 +1102,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const avChanges={vehicles:{}, drivers:{}};
   const avEl=(kind, role) => document.querySelector(`[data-av="${kind}"] [data-role="${role}"]`);
   const defaultIds=kind => KINDS[kind].items().filter(x => x.active!==false).map(x => x.id);
-  const effective=(kind,date) => new Set(listFor(kind,date) || defaultIds(kind));
+  const effective=(kind,date) => new Set(KINDS[kind].items().filter(x => isOn(kind,x,date)).map(x => x.id));
   function avRange(kind){
     const t=jktToday(); let from=avEl(kind,'from').value, to=avEl(kind,'to').value || from;
     if (!from || from<t) from=t;
@@ -1139,13 +1146,15 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     avEl(kind,'reset').addEventListener('click', () => resetKind(kind));
   });
 
-  // Rows for the server: this kind changes, the other kind is sent back as it is.
+  // Rows for the server: this kind changes (stored as exceptions to the defaults), the other kind is sent back as it is.
   function rowsFor(kind, dates, nextList){
-    const def=defaultIds(kind);
+    const def=new Set(defaultIds(kind));
     return dates.map(date => {
       const row={date, vehicles:listFor('vehicles',date), drivers:listFor('drivers',date)};
       const next=nextList(date);
-      row[kind] = next===null || (next.length===def.length && def.every(id => next.includes(id))) ? null : next;
+      if (next===null){ row[kind]=null; return row; }
+      const on=new Set(next), ex={off:[...def].filter(id => !on.has(id)), on:next.filter(id => !def.has(id))};
+      row[kind] = ex.off.length || ex.on.length ? ex : null;
       return row;
     });
   }
