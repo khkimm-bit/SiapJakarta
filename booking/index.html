@@ -538,6 +538,21 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 </div>
 
 <script>
+/* Startup guard, written in old-style JS so any phone can run it: if the main script below fails
+   to start (for example on an old iOS version), say so instead of staying on "불러오는 중…". */
+(function(){
+  var firstError='';
+  window.addEventListener('error', function(e){ if (!firstError) firstError=(e && e.message) || '스크립트 오류'; });
+  setTimeout(function(){
+    if (window.__bmkStarted) return;
+    var b=document.getElementById('banner');
+    b.textContent='이 기기에서 앱을 실행하지 못했습니다. iPhone은 설정 → 일반 → 소프트웨어 업데이트에서 iOS를 최신으로 올린 뒤 다시 열어 주세요.'
+      + (firstError ? ' (오류: '+firstError+')' : '');
+    b.hidden=false;
+  }, 4000);
+})();
+</script>
+<script>
 (function(){
   'use strict';
 
@@ -550,7 +565,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const pad=n => String(n).padStart(2,'0');
   const toMin=t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
   const fromMin=m => `${pad(Math.floor(m/60))}:${pad(m%60)}`;
-  const esc=s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esc=s => String(s==null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const jktToday=() => new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const addDays=(iso,n) => { const d=new Date(iso+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
   const fmtMD=iso => { const d=new Date(iso+'T12:00:00Z'); return `${d.getUTCMonth()+1}/${d.getUTCDate()}`; };
@@ -574,6 +589,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       res=await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action, code, args}), signal:ctrl.signal});
       text=await res.text();
     } catch(e){
+      if (e.name!=='AbortError' && navigator.onLine!==false){ const n=fail('서버에 연결하지 못했습니다. 회사 네트워크에서 Google 주소가 막혀 있을 수 있습니다.'); n.network=true; throw n; }
       throw fail(e.name==='AbortError' ? '서버 응답이 30초 넘게 없습니다.' : navigator.onLine===false ? '인터넷에 연결되어 있지 않습니다.' : '서버에 연결하지 못했습니다. 회사 네트워크에서 Google 주소가 막혀 있을 수 있습니다.');
     } finally { clearTimeout(timer); }
     let out;
@@ -604,6 +620,8 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const dById=id => drivers.find(d => d.id===id);
   const uById=id => users.find(u => u.id===id);
   const uLabel=u => u.name + (u.dept ? ' · '+u.dept : '');
+  const dName=id => { const d=dById(id); return d ? d.name : ''; };
+  const vPlate=id => { const v=vById(id); return v ? v.plate : ''; };
   // Per date, vehicles and drivers each keep only exceptions to the defaults: {off:[ids], on:[ids]} or null.
   // Anything not listed (including items added later) follows its default (기본 가용 / 기본 제외).
   function listFor(kind,date){ const a=availability[date]; return a && a[kind] ? a[kind] : null; }
@@ -637,9 +655,16 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const askConfirm=(text, yesLabel) => askChoice(text, [{key:'yes', label:yesLabel||'확인', warn:true}]).then(k => k==='yes');
   let toastTimer;
   function notify(text, ms){ const t=$('toast'); t.textContent=text; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(() => { t.hidden=true; }, ms||3000); }
-  function banner(text, retry){
+  function banner(text, retry, diag){
     const b=$('banner'); b.textContent=text||''; b.hidden=!text;
     if (text && retry){ const btn=document.createElement('button'); btn.type='button'; btn.className='btn sm'; btn.textContent='다시 시도'; btn.onclick=() => { banner('불러오는 중…'); refresh(); }; b.append(' ', btn); }
+    // Opens the data server directly in a new tab: shows whether this device's network can reach it.
+    if (text && diag){
+      const a=document.createElement('a'); a.className='btn sm'; a.href=API_URL; a.target='_blank'; a.rel='noopener'; a.textContent='연결 점검';
+      const tip=document.createElement('div'); tip.className='hint';
+      tip.textContent='‘연결 점검’을 눌러 새 탭에 {"ok":true…}가 보이면 서버는 정상입니다. 차단 화면이나 접속 불가가 나오면 회사 네트워크가 script.google.com · script.googleusercontent.com을 막고 있는 것이니 IT 부서에 허용을 요청하세요.';
+      b.append(' ', a, tip);
+    }
   }
   function showMsg(text, kind){ const m=$('msg'); m.textContent=text; m.className='msg '+kind; }
 
@@ -673,8 +698,9 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 
   /* ===== Clock ===== */
   function tick(){
-    const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:TZ,month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false})
-      .formatToParts(new Date()).map(x => [x.type, x.value]));
+    const p={};
+    new Intl.DateTimeFormat('en-US',{timeZone:TZ,month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false})
+      .formatToParts(new Date()).forEach(x => { p[x.type]=x.value; });
     const wd=DOW[['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday)];
     $('clock').textContent=`자카르타 ${p.month}월 ${p.day}일 (${wd}) ${p.hour==='24'?'00':p.hour}:${p.minute} (WIB) 기준`;
     $('fDate').min=jktToday();
@@ -792,11 +818,11 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const problems=[];
     dates.forEach(d => {
       const tag = multi ? `${fmtMD(d)} ` : '';
-      if (!dOk(b.driverId,d)) return problems.push(`${tag}기사 ${dById(b.driverId)?.name||''}은(는) 이 날짜에 배차할 수 없습니다.`);
-      if (!vOk(b.vehicleId,d)) return problems.push(`${tag}차량 ${vById(b.vehicleId)?.plate||''}은(는) 이 날짜에 배차할 수 없습니다.`);
+      if (!dOk(b.driverId,d)) return problems.push(`${tag}기사 ${dName(b.driverId)}은(는) 이 날짜에 배차할 수 없습니다.`);
+      if (!vOk(b.vehicleId,d)) return problems.push(`${tag}차량 ${vPlate(b.vehicleId)}은(는) 이 날짜에 배차할 수 없습니다.`);
       const clash=bookings.find(x => x.id!==editingId && x.date===d &&
         (x.vehicleId===b.vehicleId || x.driverId===b.driverId) && x.start < b.end && b.start < x.end);
-      if (clash) problems.push(`${tag}${clash.vehicleId===b.vehicleId ? '차량 '+(vById(b.vehicleId)?.plate||'') : '기사 '+(dById(b.driverId)?.name||'')}은(는) 이미 ${timeText(clash)}에 배차되어 있습니다.`);
+      if (clash) problems.push(`${tag}${clash.vehicleId===b.vehicleId ? '차량 '+vPlate(b.vehicleId) : '기사 '+dName(b.driverId)}은(는) 이미 ${timeText(clash)}에 배차되어 있습니다.`);
     });
     if (problems.length) return showMsg((multi ? '다음 날짜 때문에 예약하지 못했습니다.\n' : '') + problems.join('\n') + (multi ? '' : ' 시간이나 배정을 바꿔 주세요.'),'err');
 
@@ -867,7 +893,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const f=$('form'); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash');
     $('msg').className='msg';
     $('fRequester').focus();
-    notify(`${fmtMD(d)}${vehicleId?' · '+(vById(vehicleId)?.plate||''):''} — 사용자를 고르고 등록하세요`);
+    notify(`${fmtMD(d)}${vehicleId?' · '+vPlate(vehicleId):''} — 사용자를 고르고 등록하세요`);
   }
 
   async function removeBooking(id){
@@ -1227,7 +1253,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       const kind=e.target.dataset.avKind; avChanges[kind][e.target.dataset.id]=e.target.checked; renderAvailKind(kind); return;
     }
     const el=e.target.closest('[data-action="default-driver"]');
-    if (el && me.isAdmin){ const dr=el.value||''; call('updateItem', [el.dataset.table, el.dataset.id, {defaultDriverId: dr}], dr ? `기본 기사를 ${dById(dr)?.name||''}(으)로 지정했습니다.` : '기본 기사를 해제했습니다.'); }
+    if (el && me.isAdmin){ const dr=el.value||''; call('updateItem', [el.dataset.table, el.dataset.id, {defaultDriverId: dr}], dr ? `기본 기사를 ${dName(dr)}(으)로 지정했습니다.` : '기본 기사를 해제했습니다.'); }
   });
 
   /* ===== Data ===== */
@@ -1252,7 +1278,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       if (e.auth) return showLogin(e.message);
       // Keep showing what was already loaded; say how old it is.
       const when = lastSync ? ` 화면은 ${pad(lastSync.getHours())}:${pad(lastSync.getMinutes())}에 불러온 내용입니다.` : '';
-      banner(`배차 데이터를 불러오지 못했습니다. ${errText(e)}${when}`, true);
+      banner(`배차 데이터를 불러오지 못했습니다. ${errText(e)}${when}`, true, !!e.network);
     }
     finally { refreshing=false; }
   }
@@ -1297,6 +1323,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   });
 
   showSub(); updateMulti(); renderBoard();
+  window.__bmkStarted=true;
   if (code){ $('logout').hidden=false; refresh(); } else showLogin();
 })();
 </script>
