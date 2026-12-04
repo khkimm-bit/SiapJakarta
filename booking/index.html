@@ -173,9 +173,9 @@ fieldset:disabled{opacity:.55}
 .cell .num:hover{text-decoration:underline}
 .cell .cnt{font-size:.66rem;font-weight:700;color:var(--brand)}
 .cell .dots{display:flex;flex-wrap:wrap;gap:2px}
-.cell .dots i{width:6px;height:6px;border-radius:50%;background:var(--time)}
-.cell .dots i.day{background:var(--day)}
-.cell .dots i.air{background:var(--air)}
+/* Mini number plates (in the vehicle's plate colour) for each booking that day */
+.cell .mp{font-size:.56rem;padding:0 2px;letter-spacing:0;border-width:1px;border-radius:2px;line-height:1.35;font-variant-numeric:tabular-nums}
+.cell .more{font-size:.58rem;color:var(--muted);font-weight:700;line-height:1.35}
 .cell .nm{display:none;width:100%;font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 @media (min-width:900px){ .cell{min-height:86px} .cell .nm{display:block} .cell .dots{display:none} }
 .cards{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -632,6 +632,10 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const uLabel=u => u.name + (u.dept ? ' · '+u.dept : '');
   const PLATE_COLORS={white:'흰색', black:'검정', yellow:'노랑', red:'빨강', blue:'파랑', green:'초록'};
   const plateHtml=v => `<span class="plate${v.color && v.color!=='white' && PLATE_COLORS[v.color] ? ' pc-'+v.color : ''}">${esc(v.plate)}</span>`;
+  // Tiny plate for the month calendar: just the number part (e.g. "2959"), in the plate colour.
+  const miniPlate=b => { const v=vById(b.vehicleId); if (!v) return '';
+    const num=(String(v.plate).match(/\d+/) || [v.plate])[0];
+    return `<span class="plate mp${v.color && v.color!=='white' && PLATE_COLORS[v.color] ? ' pc-'+v.color : ''}" title="${esc(v.plate)}">${esc(num)}</span>`; };
   const dName=id => { const d=dById(id); return d ? d.name : ''; };
   const vPlate=id => { const v=vById(id); return v ? v.plate : ''; };
   // Per date, vehicles and drivers each keep only exceptions to the defaults: {off:[ids], on:[ids]} or null.
@@ -1098,7 +1102,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       // Cell: start a booking on this date (wide screens) or open the day (phones). Day number: open the day.
       return `<div class="${cls.join(' ')}" data-action="${d<today?'pick-day':'prefill'}" data-date="${d}" title="${d<today?'':'이 날짜로 새 배차 등록'}">
         <button type="button" class="num" data-action="pick-day" data-date="${d}" title="이 날 자세히 보기" aria-label="${mdw(d)} 배차 ${list.length}건">${Number(d.slice(8))}</button>
-        ${list.length?`<span class="cnt">${list.length}건</span><span class="dots">${list.slice(0,6).map(b => `<i class="${esc(b.type)}"></i>`).join('')}</span>${names}${more}`:''}
+        ${list.length?`<span class="cnt">${list.length}건</span><span class="dots">${list.slice(0,4).map(miniPlate).join('')}${list.length>4?`<span class="more">+${list.length-4}</span>`:''}</span>${names}${more}`:''}
       </div>`;
     }).join('');
     $('cards').innerHTML=`<div class="cal">${head}${cells}</div>`;
