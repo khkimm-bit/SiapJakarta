@@ -933,7 +933,9 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const monthStart=iso => iso.slice(0,8)+'01';
   const addMonths=(iso,n) => { const d=new Date(monthStart(iso)+'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth()+n); return d.toISOString().slice(0,10); };
   const mdw=iso => `${fmtMD(iso)} (${DOW[dowOf(iso)]})`;
-  const dayList=date => bookings.filter(b => b.date===date).sort((a,b) => a.start-b.start);
+  // A day's bookings in vehicle order (관리 → 차량 순서), then by start time within each vehicle.
+  const vehRank=id => { const i=vehicles.findIndex(v => v.id===id); return i<0 ? 1e6 : i; };
+  const dayList=date => bookings.filter(b => b.date===date).sort((a,b) => vehRank(a.vehicleId)-vehRank(b.vehicleId) || a.start-b.start);
 
   function setMode(m){
     mode=m; try { localStorage.setItem('bmk-board-mode', m); } catch(e){}
