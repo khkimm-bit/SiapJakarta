@@ -48,7 +48,8 @@ h1{margin:0;font-size:1.05rem;font-weight:700;letter-spacing:-.02em;display:flex
 .clock{margin:1px 0 0;color:var(--muted);font-size:.72rem}
 .top-inner{max-width:1440px;margin:0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .logout{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:7px;padding:3px 8px;font-size:.72rem;cursor:pointer;flex:none}
-.banner{max-width:1440px;margin:12px auto 0;padding:12px 16px;border-radius:10px;background:var(--note-soft);border:1px solid var(--line)}
+.banner{max-width:1440px;margin:12px auto 0;padding:10px 14px;border-radius:10px;background:var(--note-soft);border:1px solid var(--line);font-size:.86rem}
+.banner .btn{margin-left:6px;vertical-align:middle}
 
 /* ===== Layout ===== */
 main{max-width:1440px;margin:0 auto;padding:8px 8px 14px}
@@ -562,15 +563,31 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   // Calls the Apps Script API. text/plain avoids a CORS preflight; the server returns the full data set after every change.
   const CODE_KEY='bmk-access-code';
   let code=''; try { code=localStorage.getItem(CODE_KEY)||''; } catch(e){}
+  // Failures are told apart: no connection / no answer in time / Google sent an error page instead of data.
+  // err.transient marks failures worth retrying.
   async function api(action, ...args){
     if (!/^https:\/\/script\.google\.com\//.test(API_URL)) throw new Error('API 주소가 설정되지 않았습니다. index.html 위쪽의 API_URL을 확인하세요.');
-    let out;
+    const fail=msg => { const e=new Error(msg); e.transient=true; return e; };
+    const ctrl=new AbortController(), timer=setTimeout(() => ctrl.abort(), 30000);
+    let res, text;
     try {
-      const res=await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action, code, args})});
-      out=await res.json();
-    } catch(e){ throw new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.'); }
+      res=await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({action, code, args}), signal:ctrl.signal});
+      text=await res.text();
+    } catch(e){
+      throw fail(e.name==='AbortError' ? '서버 응답이 30초 넘게 없습니다.' : navigator.onLine===false ? '인터넷에 연결되어 있지 않습니다.' : '서버에 연결하지 못했습니다. 회사 네트워크에서 Google 주소가 막혀 있을 수 있습니다.');
+    } finally { clearTimeout(timer); }
+    let out;
+    try { out=JSON.parse(text); }
+    catch(e){ throw fail(`Google 서버가 데이터 대신 오류 페이지를 보냈습니다 (HTTP ${res.status}). 대개 잠시 뒤 해결됩니다.`); }
     if (!out.ok){ const err=new Error(out.error||'처리하지 못했습니다.'); err.auth=!!out.auth; throw err; }
     return out.data;
+  }
+  // Reading is safe to repeat, so getData retries twice before giving up (saves are never retried automatically).
+  async function fetchData(){
+    for (let i=0;;i++){
+      try { return await api('getData'); }
+      catch(e){ if (!e.transient || i>=2) throw e; await new Promise(r => setTimeout(r, i ? 4000 : 1500)); }
+    }
   }
   const errText=e => (e && e.message) || '처리하지 못했습니다. 잠시 후 다시 시도하세요.';
 
@@ -620,7 +637,10 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const askConfirm=(text, yesLabel) => askChoice(text, [{key:'yes', label:yesLabel||'확인', warn:true}]).then(k => k==='yes');
   let toastTimer;
   function notify(text, ms){ const t=$('toast'); t.textContent=text; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(() => { t.hidden=true; }, ms||3000); }
-  function banner(text){ const b=$('banner'); b.textContent=text||''; b.hidden=!text; }
+  function banner(text, retry){
+    const b=$('banner'); b.textContent=text||''; b.hidden=!text;
+    if (text && retry){ const btn=document.createElement('button'); btn.type='button'; btn.className='btn sm'; btn.textContent='다시 시도'; btn.onclick=() => { banner('불러오는 중…'); refresh(); }; b.append(' ', btn); }
+  }
   function showMsg(text, kind){ const m=$('msg'); m.textContent=text; m.className='msg '+kind; }
 
   // Run a server call, then redraw with the data it returns.
@@ -1222,16 +1242,25 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     tick(); fillSelects(); renderBoard();
     if (me.isAdmin){ renderManage(); renderAvail(); }
   }
+  let lastSync=null, refreshing=false;
   async function refresh(){
     if (!code) return showLogin();
-    if (pending) return;
-    try { const data=await api('getData'); if (!pending) apply(data); }
-    catch(e){ if (e.auth) showLogin(e.message); else banner('배차 데이터를 불러오지 못했습니다. ('+errText(e)+')'); }
+    if (pending || refreshing) return;
+    refreshing=true;
+    try { const data=await fetchData(); if (!pending){ apply(data); lastSync=new Date(); } }
+    catch(e){
+      if (e.auth) return showLogin(e.message);
+      // Keep showing what was already loaded; say how old it is.
+      const when = lastSync ? ` 화면은 ${pad(lastSync.getHours())}:${pad(lastSync.getMinutes())}에 불러온 내용입니다.` : '';
+      banner(`배차 데이터를 불러오지 못했습니다. ${errText(e)}${when}`, true);
+    }
+    finally { refreshing=false; }
   }
   // Pick up other people's changes: every minute while open, and whenever the page comes back into view.
   const active=() => code && $('login').hidden && $('modal').hidden;
   setInterval(() => { if (document.visibilityState==='visible' && active()) refresh(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible' && active()) refresh(); });
+  window.addEventListener('online', () => { if (active()) refresh(); });   // e.g. PC waking from sleep
 
   /* ===== Access code ===== */
   $('loginLogo').src=$('logoImg').src;
@@ -1254,7 +1283,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     code=typed; $('loginBtn').disabled=true;
     const m=$('loginMsg'); m.textContent='확인 중…'; m.className='msg ok';
     try {
-      apply(await api('getData'));
+      apply(await fetchData()); lastSync=new Date();
       try { localStorage.setItem(CODE_KEY, code); } catch(err){}
       $('login').hidden=true; $('logout').hidden=false; m.className='msg';
     } catch(err){ code=''; m.textContent=errText(err); m.className='msg err'; }
