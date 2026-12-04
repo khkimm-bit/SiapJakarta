@@ -204,6 +204,13 @@ fieldset:disabled{opacity:.55}
 .tag.mine{background:var(--note-soft);color:var(--note)}
 .tag.off{background:var(--danger-soft);color:var(--danger)}
 .plate{display:inline-flex;align-items:center;background:#FFFFFF;color:#111418;border:1.5px solid #111418;border-radius:3px;padding:0 5px;font-weight:700;letter-spacing:.04em;font-size:.72rem;line-height:1.5;white-space:nowrap}
+/* Number-plate colours, chosen per vehicle in 관리 → 차량 */
+.plate.pc-black{background:#111418;color:#FFFFFF;border-color:#111418}
+.plate.pc-yellow{background:#F7D117;color:#111418;border-color:#111418}
+.plate.pc-red{background:#C8102E;color:#FFFFFF;border-color:#7E0A1D}
+.plate.pc-blue{background:#1F4FA3;color:#FFFFFF;border-color:#163A78}
+.plate.pc-green{background:#1E7B3C;color:#FFFFFF;border-color:#145529}
+@media (prefers-color-scheme: dark){ .plate.pc-black{border-color:#8A94A3} }
 
 /* Phone vs PC: the board shows cards on phones, the timeline / week grid on PC */
 .wide-only{display:none}
@@ -274,6 +281,9 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 .item{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 0;font-size:.85rem;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
 .item .model{margin-left:6px}
+.item .lead{display:flex;align-items:center;gap:6px;min-width:0}
+.ord{width:3.1em!important;min-height:32px!important;padding:3px 4px!important;text-align:center;font-variant-numeric:tabular-nums}
+.color-sel{width:auto;min-height:32px;padding:3px 6px;font-size:16px}
 .row-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 .add{display:grid;grid-template-columns:1fr;gap:6px;margin-top:10px}
 @media (min-width:480px){.add{grid-template-columns:1fr 1fr auto}}
@@ -427,7 +437,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     <div class="mpane" data-pane="vehicles">
       <div class="panel">
         <h2>차량 목록</h2>
-        <p class="hint panel-hint">‘기본 제외’는 모든 날짜에서 빠집니다. 기본 기사를 정해 두면 배차 등록 때 그 기사를 고르면 이 차량이 자동으로 선택됩니다.</p>
+        <p class="hint panel-hint">왼쪽 숫자는 화면에 보이는 순서입니다. 숫자를 바꾸면 그 자리로 옮겨집니다. 번호판 색과 기본 기사도 여기서 정합니다. ‘기본 제외’는 모든 날짜에서 빠집니다.</p>
         <div id="vehicleList"></div>
         <form class="add" id="addVehicle">
           <input type="text" id="vPlate" placeholder="번호판 (예: B 1234 ABC)" aria-label="번호판" required autocomplete="off">
@@ -620,6 +630,8 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const dById=id => drivers.find(d => d.id===id);
   const uById=id => users.find(u => u.id===id);
   const uLabel=u => u.name + (u.dept ? ' · '+u.dept : '');
+  const PLATE_COLORS={white:'흰색', black:'검정', yellow:'노랑', red:'빨강', blue:'파랑', green:'초록'};
+  const plateHtml=v => `<span class="plate${v.color && v.color!=='white' && PLATE_COLORS[v.color] ? ' pc-'+v.color : ''}">${esc(v.plate)}</span>`;
   const dName=id => { const d=dById(id); return d ? d.name : ''; };
   const vPlate=id => { const v=vById(id); return v ? v.plate : ''; };
   // Per date, vehicles and drivers each keep only exceptions to the defaults: {off:[ids], on:[ids]} or null.
@@ -958,14 +970,14 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     if (b._pending) return `<article class="card ${esc(b.type)} pending">
       <div class="when">${when}</div>
       <div class="what"><div class="pair">
-        <div class="who">${esc(u ? uLabel(u) : '')} <span class="tag mine">저장 중</span></div>${v?`<span class="plate">${esc(v.plate)}</span>`:'<span></span>'}
+        <div class="who">${esc(u ? uLabel(u) : '')} <span class="tag mine">저장 중</span></div>${v?plateHtml(v):'<span></span>'}
         <div class="drv">${esc(d ? d.name : '')}</div><div class="model">${v?esc(v.model):''}</div></div></div><div></div></article>`;
     return `<article class="card ${esc(b.type)}">
       <div class="when">${when}</div>
       <div class="what">
         <div class="pair">
           <div class="who">${esc(u ? uLabel(u) : '(삭제된 사용자)')}${b.type==='air'?' <span class="tag air">Bandara</span>':''}${b.groupId?` <span class="tag range">${groupRange(b)}</span>`:''}</div>
-          ${v?`<span class="plate">${esc(v.plate)}</span>`:'<span class="model">(삭제된 차량)</span>'}
+          ${v?plateHtml(v):'<span class="model">(삭제된 차량)</span>'}
           <div class="drv">${esc(d ? d.name : '(삭제된 기사)')}</div>
           <div class="model">${v?esc(v.model):''}</div>
         </div>
@@ -1013,7 +1025,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
         return `<button type="button" class="bar ${esc(b.type)}${b._pending?' pending':''}" style="left:${left}%;width:${width}%" ${canModify(b) && !b._pending?`data-action="edit" data-id="${esc(b.id)}"`:''} title="${esc(title)}">
           <span><b>${timeText(b)}</b></span><span>${esc(u?u.name:'-')} <i>· ${esc(d?d.name:'-')}</i></span>${memo?`<span class="memo-l">${esc(memo)}</span>`:''}</button>`;
       }).join('');
-      html+=`<div class="tl-row${vOk(v.id,date)?'':' off'}"><div class="tl-label"><span class="plate">${esc(v.plate)}</span><small>${esc(v.model)}</small></div><div class="tl-track${vOk(v.id,date) && date>=jktToday()?' addable':''}" style="${grid}" ${vOk(v.id,date) && date>=jktToday()?`data-action="prefill" data-date="${date}" data-vehicle="${esc(v.id)}" title="${esc(v.plate)} 새 배차 등록"`:''}>${bars}</div></div>`;
+      html+=`<div class="tl-row${vOk(v.id,date)?'':' off'}"><div class="tl-label">${plateHtml(v)}<small>${esc(v.model)}</small></div><div class="tl-track${vOk(v.id,date) && date>=jktToday()?' addable':''}" style="${grid}" ${vOk(v.id,date) && date>=jktToday()?`data-action="prefill" data-date="${date}" data-vehicle="${esc(v.id)}" title="${esc(v.plate)} 새 배차 등록"`:''}>${bars}</div></div>`;
     });
     if (!vehicles.length) html+='<p class="empty">등록된 차량이 없습니다.</p>';
     $('timeline').innerHTML=html;
@@ -1044,7 +1056,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const rows=vehicles.filter(v => days.some(d => vOk(v.id,d)) || weekB.some(b => b.vehicleId===v.id));
     const head=`<thead><tr><th class="veh">차량</th>${days.map(d =>
       `<th class="${d===today?'today':''}${dowOf(d)===0?' sun':''}" ${d>=today?`data-action="prefill" data-date="${d}" title="이 날짜로 새 배차 등록"`:''}>${mdw(d)}</th>`).join('')}</tr></thead>`;
-    const body=rows.map(v => `<tr><th class="veh" data-action="prefill" data-vehicle="${esc(v.id)}" title="이 차량으로 새 배차 등록"><span class="plate">${esc(v.plate)}</span><small>${esc(v.model)}</small></th>${days.map(d => {
+    const body=rows.map(v => `<tr><th class="veh" data-action="prefill" data-vehicle="${esc(v.id)}" title="이 차량으로 새 배차 등록">${plateHtml(v)}<small>${esc(v.model)}</small></th>${days.map(d => {
       const hidden=!me.isAdmin && d<today;
       const list=hidden ? [] : weekB.filter(b => b.date===d && b.vehicleId===v.id).sort((a,b) => a.start-b.start);
       const cls=[d===today?'today':'', d<today?'past':'', !vOk(v.id,d)?'off':''].filter(Boolean).join(' ');
@@ -1099,9 +1111,9 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   const defaultSel=(t,it) => `<select class="inline-select" data-action="default-driver" data-table="${t}" data-id="${esc(it.id)}" aria-label="기본 기사">${driverOptions(it.defaultDriverId)}</select>`;
 
   function renderManage(){
-    $('vehicleList').innerHTML = vehicles.length ? vehicles.map(v =>
-      `<div class="item"><div><span class="plate">${esc(v.plate)}</span><span class="model">${esc(v.model)}</span>${offTag(v)}</div>
-        <div class="row-actions">${defaultSel('vehicles',v)}${activeBtn('vehicles',v)}${removeBtn('vehicles',v)}</div></div>`).join('')
+    $('vehicleList').innerHTML = vehicles.length ? vehicles.map((v,i) =>
+      `<div class="item"><div class="lead"><input type="number" class="ord" min="1" max="${vehicles.length}" value="${i+1}" data-action="order" data-table="vehicles" data-id="${esc(v.id)}" aria-label="${esc(v.plate)} 순서" inputmode="numeric">${plateHtml(v)}<span class="model">${esc(v.model)}</span>${offTag(v)}</div>
+        <div class="row-actions"><select class="color-sel" data-action="plate-color" data-id="${esc(v.id)}" aria-label="번호판 색">${Object.entries(PLATE_COLORS).map(([k,n]) => `<option value="${k}"${(v.color||'white')===k?' selected':''}>${n}</option>`).join('')}</select>${defaultSel('vehicles',v)}${activeBtn('vehicles',v)}${removeBtn('vehicles',v)}</div></div>`).join('')
       : '<p class="empty">아래에서 차량을 추가하세요.</p>';
     $('driverList').innerHTML = drivers.length ? drivers.map(d => {
       const dv=vehicles.find(v => v.defaultDriverId===d.id);
@@ -1170,7 +1182,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       const on=sets.filter(st => st.has(x.id)).length, c=ch[x.id];
       const checked = c!==undefined ? c : on===sets.length;
       const mixed = c===undefined && on>0 && on<sets.length; if (mixed) mixedAny=true;
-      const name = kind==='vehicles' ? `<span class="plate">${esc(x.plate)}</span>` : esc(x.name);
+      const name = kind==='vehicles' ? plateHtml(x) : esc(x.name);
       return `<label class="check${c!==undefined?' changed':''}"><input type="checkbox" data-av-kind="${kind}" data-id="${esc(x.id)}"${checked?' checked':''}${mixed?' data-mixed="1"':''}>${name}</label>`;
     }).join('') || `<p class="empty">먼저 ${K.label}을(를) 추가하세요.</p>`;
     avEl(kind,'box').querySelectorAll('[data-mixed]').forEach(c => { c.indeterminate=true; });
@@ -1252,6 +1264,16 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     if (e.target.matches('[data-av-kind]')){
       const kind=e.target.dataset.avKind; avChanges[kind][e.target.dataset.id]=e.target.checked; renderAvailKind(kind); return;
     }
+    if (e.target.matches('[data-action="order"]') && me.isAdmin){
+      // Move the vehicle to the typed position; everything else shifts to make room.
+      const ids=vehicles.map(v => v.id), from=ids.indexOf(e.target.dataset.id);
+      const to=Math.min(Math.max(parseInt(e.target.value,10)||1, 1), ids.length)-1;
+      if (from<0 || from===to){ e.target.value=from+1; return; }
+      ids.splice(to, 0, ids.splice(from,1)[0]);
+      return call('reorderItems', ['vehicles', ids], `순서를 ${to+1}번으로 바꿨습니다.`);
+    }
+    if (e.target.matches('[data-action="plate-color"]') && me.isAdmin)
+      return call('updateItem', ['vehicles', e.target.dataset.id, {color: e.target.value==='white' ? '' : e.target.value}], '번호판 색을 바꿨습니다.');
     const el=e.target.closest('[data-action="default-driver"]');
     if (el && me.isAdmin){ const dr=el.value||''; call('updateItem', [el.dataset.table, el.dataset.id, {defaultDriverId: dr}], dr ? `기본 기사를 ${dName(dr)}(으)로 지정했습니다.` : '기본 기사를 해제했습니다.'); }
   });
