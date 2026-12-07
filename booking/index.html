@@ -176,8 +176,12 @@ fieldset:disabled{opacity:.55}
 /* Mini number plates (in the vehicle's plate colour) for each booking that day */
 .cell .mp{font-size:.56rem;padding:0 2px;letter-spacing:0;border-width:1px;border-radius:2px;line-height:1.35;font-variant-numeric:tabular-nums}
 .cell .more{font-size:.58rem;color:var(--muted);font-weight:700;line-height:1.35}
-.cell .nm{display:none;width:100%;font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
-@media (min-width:900px){ .cell{min-height:86px} .cell .nm{display:block} .cell .dots{display:none} }
+.cell .nm{display:none;width:100%;align-items:center;gap:3px;font-size:.68rem;line-height:1.35;white-space:nowrap;overflow:hidden;color:var(--ink)}
+.cell .nm .mp{flex:none}
+.cell .nm b{font-weight:500;flex:none}
+.cell .nm span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* PC: every booking as its own line (mini plate · time · user); the row grows to fit. */
+@media (min-width:900px){ .cell{min-height:86px;overflow:visible} .cell .nm{display:flex} .cell .dots{display:none} }
 .cards{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 .card{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px 7px 10px;border:1px solid var(--line);border-left:4px solid var(--time);border-radius:10px;background:var(--surface)}
 .card.day{border-left-color:var(--day)}
@@ -1097,8 +1101,9 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       if (d<today) cls.push('past');
       if (d===today) cls.push('today');
       if (dowOf(d)===0) cls.push('sun');
-      const names=list.slice(0,3).map(b => { const u=uById(b.requesterId); return `<span class="nm">${b.type==='day'?'Seharian':fromMin(b.start)} ${esc(u?u.name:'')}</span>`; }).join('');
-      const more=list.length>3 ? `<span class="nm muted">+${list.length-3}건</span>` : '';
+      const names=list.map(b => { const u=uById(b.requesterId);
+        return `<span class="nm" title="${esc(timeText(b)+' · '+(u?u.name:'')+' · '+dName(b.driverId))}">${miniPlate(b)}<b>${b.type==='day'?'Seharian':fromMin(b.start)}</b><span>${esc(u?u.name:'')}</span></span>`; }).join('');
+      const more='';
       // Cell: start a booking on this date (wide screens) or open the day (phones). Day number: open the day.
       return `<div class="${cls.join(' ')}" data-action="${d<today?'pick-day':'prefill'}" data-date="${d}" title="${d<today?'':'이 날짜로 새 배차 등록'}">
         <button type="button" class="num" data-action="pick-day" data-date="${d}" title="이 날 자세히 보기" aria-label="${mdw(d)} 배차 ${list.length}건">${Number(d.slice(8))}</button>
