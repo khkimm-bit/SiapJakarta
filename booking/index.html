@@ -421,7 +421,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
           <button type="button" class="btn" id="nextDay" aria-label="다음">›</button>
           <button type="button" class="btn" id="today">오늘</button>
         </div>
-        <p class="past-note" id="pastNote" hidden>지난 날짜입니다. 관리자에게만 보이며 수정할 수 없습니다.</p>
+        <p class="past-note" id="pastNote" hidden>지난 날짜입니다(관리자만 보임). 이 날짜로 새로 등록할 수 있고, 날짜가 지난 뒤 등록한 배차만 수정할 수 있습니다.</p>
         <div class="summary"><span id="listTitle">배차 목록</span><span id="usage"></span></div>
         <div class="cards" id="cards"><p class="empty">불러오는 중…</p></div>
         <div class="wide-only" id="weekBox"><div class="wk-wrap"><table class="wk" id="weekGrid"></table></div></div>
@@ -654,7 +654,13 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   function vOk(id,date){ const v=vById(id); return !v || isOn('vehicles',v,date); }
   function dOk(id,date){ const d=dById(id); return !d || isOn('drivers',d,date); }
   const defaultVehicleOf=(driverId,date) => vehicles.find(v => v.defaultDriverId===driverId && vOk(v.id,date));
-  const canModify=b => b.date >= jktToday();
+  // Upcoming bookings: anyone may change them. Past ones: admins only, and only those entered after the
+  // date had already passed (after-the-fact records) — bookings planned ahead stay as they were.
+  const jktDateOf=ms => new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms));
+  const isRetro=b => !!b.createdAt && jktDateOf(b.createdAt) > b.date;
+  const canModify=b => b.date >= jktToday() || (me.isAdmin && isRetro(b));
+  // Admins may book any date and any vehicle; the server switches that day's availability on for them.
+  const canAdd=(date, vehicleId) => me.isAdmin || (date >= jktToday() && (!vehicleId || vOk(vehicleId,date)));
 
   /* ===== UI helpers ===== */
   // In-page dialog. choices: [{key, label, warn?}]; resolves to the chosen key, or false when cancelled.
@@ -700,7 +706,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   let pending=0;
   async function mutate(fn, args){
     pending++;
-    try { const data=await api(fn, ...args); pending--; if (!pending) apply(data); }
+    try { const data=await api(fn, ...args); pending--; if (!pending) apply(data); return data; }
     catch(e){ pending--; if (!pending) refresh(); throw e; }
   }
 
@@ -723,7 +729,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       .formatToParts(new Date()).forEach(x => { p[x.type]=x.value; });
     const wd=DOW[['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday)];
     $('clock').textContent=`자카르타 ${p.month}월 ${p.day}일 (${wd}) ${p.hour==='24'?'00':p.hour}:${p.minute} (WIB) 기준`;
-    $('fDate').min=jktToday();
+    $('fDate').min = me.isAdmin ? '' : jktToday();
     if (!me.isAdmin) $('boardDate').min=jktToday();
   }
   $('fDate').value=jktToday();
@@ -762,19 +768,22 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const uSel=$('fRequester'), dSel=$('fDriver'), vSel=$('fVehicle');
     const uPrev=uSel.value, dPrev=dSel.value, vPrev=vSel.value;
     const dAvail=drivers.filter(d => dOk(d.id,date)), vAvail=vehicles.filter(v => vOk(v.id,date));
+    // Admins see every driver/vehicle; ones not available that day are marked and get switched on when booked.
+    const dList = me.isAdmin ? drivers : dAvail, vList = me.isAdmin ? vehicles : vAvail;
+    const offMark = ok => ok ? '' : ' · 이날 제외';
     uSel.innerHTML = users.length
       ? '<option value="">선택하세요</option>' + users.map(u => `<option value="${esc(u.id)}">${esc(uLabel(u))}</option>`).join('')
       : `<option value="">등록된 사용자가 없습니다${me.isAdmin?' (관리 탭에서 추가)':' (관리자에게 문의)'}</option>`;
-    dSel.innerHTML = dAvail.length
-      ? dAvail.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')
+    dSel.innerHTML = dList.length
+      ? dList.map(d => `<option value="${esc(d.id)}">${esc(d.name)}${offMark(dOk(d.id,date))}</option>`).join('')
       : `<option value="">${drivers.length?'이 날 가능한 기사가 없습니다':'등록된 기사가 없습니다'}</option>`;
-    vSel.innerHTML = vAvail.length
-      ? vAvail.map(v => `<option value="${esc(v.id)}">${esc(v.plate)} (${esc(v.model)})</option>`).join('')
+    vSel.innerHTML = vList.length
+      ? vList.map(v => `<option value="${esc(v.id)}">${esc(v.plate)} (${esc(v.model)})${offMark(vOk(v.id,date))}</option>`).join('')
       : `<option value="">${vehicles.length?'이 날 가능한 차량이 없습니다':'등록된 차량이 없습니다'}</option>`;
     if (uById(uPrev)) uSel.value=uPrev;
-    if (dAvail.some(d => d.id===dPrev)) dSel.value=dPrev; else if (dAvail.length) dSel.value=dAvail[0].id;
-    if (vAvail.some(v => v.id===vPrev)) vSel.value=vPrev;
-    else if (vAvail.length) vSel.value=(defaultVehicleOf(dSel.value,date) || vAvail[0]).id;
+    if (dList.some(d => d.id===dPrev)) dSel.value=dPrev; else if (dList.length) dSel.value=(dAvail[0] || dList[0]).id;
+    if (vList.some(v => v.id===vPrev)) vSel.value=vPrev;
+    else if (vList.length) vSel.value=(defaultVehicleOf(dSel.value,date) || vAvail[0] || vList[0]).id;
   }
   $('fDate').addEventListener('change', fillSelects);
   // User → their default driver → that driver's default vehicle. Both stay editable.
@@ -819,7 +828,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     e.preventDefault();
     const date=$('fDate').value, type=usage(), multi=$('multi').checked && !editingId;
     if (!date) return showMsg('날짜를 선택하세요.','err');
-    if (date < jktToday()) return showMsg('지난 날짜에는 배차를 등록할 수 없습니다.','err');
+    if (date < jktToday() && !me.isAdmin) return showMsg('지난 날짜에는 배차를 등록할 수 없습니다.','err');
     if (!uById($('fRequester').value)) return showMsg('사용자를 선택하세요.','err');
     if (!$('fDriver').value) return showMsg('선택할 수 있는 기사가 없습니다.','err');
     if (!$('fVehicle').value) return showMsg('선택할 수 있는 차량이 없습니다.','err');
@@ -838,8 +847,8 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const problems=[];
     dates.forEach(d => {
       const tag = multi ? `${fmtMD(d)} ` : '';
-      if (!dOk(b.driverId,d)) return problems.push(`${tag}기사 ${dName(b.driverId)}은(는) 이 날짜에 배차할 수 없습니다.`);
-      if (!vOk(b.vehicleId,d)) return problems.push(`${tag}차량 ${vPlate(b.vehicleId)}은(는) 이 날짜에 배차할 수 없습니다.`);
+      if (!me.isAdmin && !dOk(b.driverId,d)) return problems.push(`${tag}기사 ${dName(b.driverId)}은(는) 이 날짜에 배차할 수 없습니다.`);
+      if (!me.isAdmin && !vOk(b.vehicleId,d)) return problems.push(`${tag}차량 ${vPlate(b.vehicleId)}은(는) 이 날짜에 배차할 수 없습니다.`);
       const clash=bookings.find(x => x.id!==editingId && x.date===d &&
         (x.vehicleId===b.vehicleId || x.driverId===b.driverId) && x.start < b.end && b.start < x.end);
       if (clash) problems.push(`${tag}${clash.vehicleId===b.vehicleId ? '차량 '+vPlate(b.vehicleId) : '기사 '+dName(b.driverId)}은(는) 이미 ${timeText(clash)}에 배차되어 있습니다.`);
@@ -856,7 +865,11 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     renderBoard();
     notify(wasEdit ? '배차를 수정했습니다.' : multi ? `${dates.length}일 배차를 등록했습니다.` : '배차를 등록했습니다.');
     if (!isWide()) go('board');
-    try { await (multi ? mutate('saveBookings', [b, dates]) : mutate('saveBooking', [b])); }
+    try {
+      const data = await (multi ? mutate('saveBookings', [b, dates]) : mutate('saveBooking', [b]));
+      if (data && data.turnedOn && data.turnedOn.length)
+        notify(`${wasEdit ? '수정' : '등록'}했습니다. ${data.turnedOn.join(', ')}을(를) ${multi ? '해당 날짜에' : fmtMD(date)+'에'} 가용으로 바꿨습니다.`, 5000);
+    }
     catch(err){
       // Undo and put the entry back in the form so nothing has to be retyped.
       bookings=before; renderBoard();
@@ -902,12 +915,12 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   function prefill(date, vehicleId){
     if (editingId) resetEdit();
     if (date){
-      if (date < jktToday()) return notify('지난 날짜에는 등록할 수 없습니다.');
+      if (!canAdd(date)) return notify('지난 날짜에는 등록할 수 없습니다.');
       $('fDate').value=date; $('multi').checked=false; updateMulti(); fillSelects();
     }
     const d=$('fDate').value;
     if (vehicleId){
-      if (!vOk(vehicleId,d)) return notify(`이 차량은 ${fmtMD(d)}에 배차할 수 없습니다.`);
+      if (!canAdd(d, vehicleId)) return notify(`이 차량은 ${fmtMD(d)}에 배차할 수 없습니다.`);
       $('fVehicle').value=vehicleId; vehicleLocked=true;
     }
     const f=$('form'); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash');
@@ -1035,7 +1048,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
         return `<button type="button" class="bar ${esc(b.type)}${b._pending?' pending':''}" style="left:${left}%;width:${width}%" ${canModify(b) && !b._pending?`data-action="edit" data-id="${esc(b.id)}"`:''} title="${esc(title)}">
           <span><b>${timeText(b)}</b></span><span>${esc(u?u.name:'-')} <i>· ${esc(d?d.name:'-')}</i></span>${memo?`<span class="memo-l">${esc(memo)}</span>`:''}</button>`;
       }).join('');
-      html+=`<div class="tl-row${vOk(v.id,date)?'':' off'}"><div class="tl-label">${plateHtml(v)}<small>${esc(v.model)}</small></div><div class="tl-track${vOk(v.id,date) && date>=jktToday()?' addable':''}" style="${grid}" ${vOk(v.id,date) && date>=jktToday()?`data-action="prefill" data-date="${date}" data-vehicle="${esc(v.id)}" title="${esc(v.plate)} 새 배차 등록"`:''}>${bars}</div></div>`;
+      html+=`<div class="tl-row${vOk(v.id,date)?'':' off'}"><div class="tl-label">${plateHtml(v)}<small>${esc(v.model)}</small></div><div class="tl-track${canAdd(date,v.id)?' addable':''}" style="${grid}" ${canAdd(date,v.id)?`data-action="prefill" data-date="${date}" data-vehicle="${esc(v.id)}" title="${esc(v.plate)} 새 배차 등록"`:''}>${bars}</div></div>`;
     });
     if (!vehicles.length) html+='<p class="empty">등록된 차량이 없습니다.</p>';
     $('timeline').innerHTML=html;
@@ -1065,12 +1078,12 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const weekB=bookings.filter(b => b.date>=days[0] && b.date<=days[6]);
     const rows=vehicles.filter(v => days.some(d => vOk(v.id,d)) || weekB.some(b => b.vehicleId===v.id));
     const head=`<thead><tr><th class="veh">차량</th>${days.map(d =>
-      `<th class="${d===today?'today':''}${dowOf(d)===0?' sun':''}" ${d>=today?`data-action="prefill" data-date="${d}" title="이 날짜로 새 배차 등록"`:''}>${mdw(d)}</th>`).join('')}</tr></thead>`;
+      `<th class="${d===today?'today':''}${dowOf(d)===0?' sun':''}" ${canAdd(d)?`data-action="prefill" data-date="${d}" title="이 날짜로 새 배차 등록"`:''}>${mdw(d)}</th>`).join('')}</tr></thead>`;
     const body=rows.map(v => `<tr><th class="veh" data-action="prefill" data-vehicle="${esc(v.id)}" title="이 차량으로 새 배차 등록">${plateHtml(v)}<small>${esc(v.model)}</small></th>${days.map(d => {
       const hidden=!me.isAdmin && d<today;
       const list=hidden ? [] : weekB.filter(b => b.date===d && b.vehicleId===v.id).sort((a,b) => a.start-b.start);
       const cls=[d===today?'today':'', d<today?'past':'', !vOk(v.id,d)?'off':''].filter(Boolean).join(' ');
-      const addable=d>=today && vOk(v.id,d);
+      const addable=canAdd(d, v.id);
       return `<td class="${cls}${addable?' addable':''}" ${addable?`data-action="prefill" data-date="${d}" data-vehicle="${esc(v.id)}" title="${esc(v.plate)} · ${mdw(d)} 새 배차 등록"`:''}>${list.map(b => {
         const dr=dById(b.driverId), u=uById(b.requesterId);
         const editable=canModify(b) && !b._pending;
@@ -1105,7 +1118,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
         return `<span class="nm" title="${esc(timeText(b)+' · '+(u?u.name:'')+' · '+dName(b.driverId))}">${miniPlate(b)}<b>${b.type==='day'?'Seharian':fromMin(b.start)}</b><span>${esc(u?u.name:'')}</span></span>`; }).join('');
       const more='';
       // Cell: start a booking on this date (wide screens) or open the day (phones). Day number: open the day.
-      return `<div class="${cls.join(' ')}" data-action="${d<today?'pick-day':'prefill'}" data-date="${d}" title="${d<today?'':'이 날짜로 새 배차 등록'}">
+      return `<div class="${cls.join(' ')}" data-action="${canAdd(d)?'prefill':'pick-day'}" data-date="${d}" title="${canAdd(d)?'이 날짜로 새 배차 등록':''}">
         <button type="button" class="num" data-action="pick-day" data-date="${d}" title="이 날 자세히 보기" aria-label="${mdw(d)} 배차 ${list.length}건">${Number(d.slice(8))}</button>
         ${list.length?`<span class="cnt">${list.length}건</span><span class="dots">${list.slice(0,4).map(miniPlate).join('')}${list.length>4?`<span class="more">+${list.length-4}</span>`:''}</span>${names}${more}`:''}
       </div>`;
