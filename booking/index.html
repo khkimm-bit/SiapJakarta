@@ -75,7 +75,7 @@ main{max-width:1440px;margin:0 auto;padding:8px 8px 14px}
 /* ===== Form controls (16px inputs stop iOS from zooming) ===== */
 label.f{display:block;font-size:.76rem;color:var(--muted);margin:9px 0 3px}
 label.f:first-of-type{margin-top:0}
-input[type=date],input[type=text],input[type=number],input[type=password],select{
+input[type=date],input[type=text],input[type=number],input[type=password],input[type=search],select{
   width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:38px;font-size:16px}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--time);outline-offset:2px}
 /* iOS/Android date boxes keep their own minimum width and overflow; make them shrink like other inputs */
@@ -140,7 +140,7 @@ fieldset:disabled{opacity:.55}
 .summary{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 0;font-size:.78rem;color:var(--muted)}
 .past-note{margin:8px 0 0;padding:6px 10px;border-radius:8px;background:var(--note-soft);color:var(--note);font-size:.78rem}
 
-.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px;margin-bottom:8px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px;margin-bottom:8px}
 .modes button{border:0;background:transparent;border-radius:6px;padding:4px 0;font-size:.8rem;color:var(--muted);cursor:pointer}
 .modes button[aria-pressed="true"]{background:var(--brand);color:#FFFFFF;font-weight:500}
 /* Phone week view: each day is its own block with a coloured header band */
@@ -280,7 +280,26 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 /* ===== Manage ===== */
 .mpane{display:grid;gap:8px;align-items:start}
 .mpane .panel + .panel{margin-top:0}
-@media (min-width:900px){ .mpane{grid-template-columns:1fr 1fr} #manageTabs{max-width:420px} }
+@media (min-width:900px){ .mpane{grid-template-columns:1fr 1fr} .mpane.single{grid-template-columns:minmax(0,1fr)} #manageTabs{max-width:540px} }
+/* Change log (admins) */
+.hist-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.hist-bar select{width:auto;min-height:36px;padding:4px 8px}
+.hist-bar input{flex:1 1 160px;width:auto;min-height:36px;padding:4px 10px}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hrow{border:1px solid var(--line);border-left:4px solid var(--time);border-radius:9px;padding:7px 10px;background:var(--surface);font-size:.82rem}
+.hrow.create{border-left-color:var(--air)}
+.hrow.delete{border-left-color:var(--danger)}
+.hrow .h-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:.76rem}
+.hrow .h-top b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.hact{display:inline-block;padding:1px 7px;border-radius:20px;font-size:.7rem;font-weight:700;color:#FFFFFF;background:var(--time)}
+.hact.create{background:var(--air)}
+.hact.delete{background:var(--danger)}
+.hrow .h-main{margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hrow .h-main.gone{text-decoration:line-through;text-decoration-color:var(--danger);color:var(--muted)}
+.hrow .h-diff{margin-top:3px;padding-left:2px}
+.hrow .h-diff div{line-height:1.45}
+.hrow .h-diff s{color:var(--muted)}
+.hrow .h-note{margin-top:3px;color:var(--muted);font-size:.74rem}
 .checks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:12px;margin-top:4px}
 .item{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:6px 0;font-size:.85rem;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
@@ -436,6 +455,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       <button type="button" data-mtab="vehicles" aria-pressed="true">차량</button>
       <button type="button" data-mtab="drivers" aria-pressed="false">운전기사</button>
       <button type="button" data-mtab="users" aria-pressed="false">사용자</button>
+      <button type="button" data-mtab="history" aria-pressed="false">변경 내역</button>
     </div>
 
     <div class="mpane" data-pane="vehicles">
@@ -510,6 +530,25 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
           <input type="text" id="uDept" placeholder="부서 (예: 영업팀)" aria-label="부서" autocomplete="off">
           <button class="btn" type="submit">사용자 추가</button>
         </form>
+      </div>
+    </div>
+
+    <div class="mpane single" data-pane="history" hidden>
+      <div class="panel">
+        <h2>배차 변경 내역</h2>
+        <p class="hint panel-hint">배차가 등록·수정·삭제될 때마다 기록됩니다. ‘직원’·‘관리자’는 어떤 접속 코드로 변경했는지입니다.</p>
+        <div class="hist-bar">
+          <select id="histDays" aria-label="기간">
+            <option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 90일</option><option value="0">전체</option>
+          </select>
+          <select id="histAction" aria-label="구분">
+            <option value="">전체 구분</option><option value="create">등록</option><option value="update">수정</option><option value="delete">삭제</option>
+          </select>
+          <input type="search" id="histQuery" placeholder="사용자·기사·차량·목적 검색" aria-label="검색">
+          <button type="button" class="btn sm" id="histReload">새로고침</button>
+        </div>
+        <p class="avail-status" id="histStatus"></p>
+        <div class="hist" id="histList"></div>
       </div>
     </div>
   </section>
@@ -1175,7 +1214,52 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     mtab=b.dataset.mtab;
     document.querySelectorAll('#manageTabs button').forEach(x => x.setAttribute('aria-pressed', x===b));
     document.querySelectorAll('.mpane').forEach(p => { p.hidden = p.dataset.pane!==mtab; });
+    if (mtab==='history') loadHistory();
   }));
+
+  /* ===== Change log (admin) ===== */
+  let history=[];
+  const ACT={create:'등록', update:'수정', delete:'삭제'}, BY={admin:'관리자', staff:'직원'};
+  function stamp(ms){
+    const p={};
+    new Intl.DateTimeFormat('en-US',{timeZone:TZ,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})
+      .formatToParts(new Date(ms)).forEach(x => { p[x.type]=x.value; });
+    return `${p.month}/${p.day} ${p.hour==='24'?'00':p.hour}:${p.minute}`;
+  }
+  const snapTime=x => x.type==='day' ? 'Seharian' : `${fromMin(x.start)}–${fromMin(x.end)}${x.type==='air'?' (Bandara)':''}`;
+  const snapLine=x => x ? [fmtMD(x.date)+' ('+DOW[dowOf(x.date)]+')', snapTime(x), x.vehicle, x.driver, x.user].filter(Boolean).join(' · ') : '';
+  function snapDiff(a, b){
+    const rows=[], f=(label, x, y) => { if (x!==y) rows.push(`<div>${label}: <s>${esc(x||'없음')}</s> → <b>${esc(y||'없음')}</b></div>`); };
+    f('날짜', a.date && fmtMD(a.date), b.date && fmtMD(b.date));
+    f('시간', snapTime(a), snapTime(b));
+    f('사용자', a.user, b.user); f('기사', a.driver, b.driver); f('차량', a.vehicle, b.vehicle);
+    f('항공편', a.flight, b.flight); f('목적', a.purpose, b.purpose);
+    return rows.join('') || '<div class="muted">바뀐 내용 없음</div>';
+  }
+  async function loadHistory(){
+    if (!me.isAdmin) return;
+    $('histStatus').textContent='불러오는 중…';
+    try { history=await api('getHistory', {days:Number($('histDays').value), limit:1000}); renderHistory(); }
+    catch(e){ if (e.auth) return showLogin(e.message); $('histStatus').textContent='내역을 불러오지 못했습니다. '+errText(e); }
+  }
+  function renderHistory(){
+    const q=$('histQuery').value.trim().toLowerCase(), act=$('histAction').value;
+    const rows=history.filter(h => (!act || h.action===act) &&
+      (!q || JSON.stringify([h.before, h.after, h.note]).toLowerCase().includes(q)));
+    $('histStatus').textContent = `${rows.length}건${rows.length!==history.length?` (전체 ${history.length}건 중)`:''}`;
+    $('histList').innerHTML = rows.length ? rows.map(h => {
+      const main = h.action==='delete' ? h.before : h.after;
+      const body = h.action==='update' && h.before && h.after
+        ? `<div class="h-main">${esc(snapLine(h.after))}</div><div class="h-diff">${snapDiff(h.before, h.after)}</div>`
+        : `<div class="h-main${h.action==='delete'?' gone':''}">${esc(snapLine(main))}</div>${main && main.purpose?`<div class="h-note">목적: ${esc(main.purpose)}</div>`:''}`;
+      return `<div class="hrow ${esc(h.action)}"><div class="h-top"><span class="hact ${esc(h.action)}">${ACT[h.action]||esc(h.action)}</span><b>${stamp(h.at)}</b><span>${BY[h.by]||esc(h.by)}</span></div>
+        ${body}${h.note?`<div class="h-note">${esc(h.note)}</div>`:''}</div>`;
+    }).join('') : '<p class="empty">해당하는 내역이 없습니다.</p>';
+  }
+  $('histDays').addEventListener('change', loadHistory);
+  $('histReload').addEventListener('click', loadHistory);
+  $('histAction').addEventListener('change', renderHistory);
+  $('histQuery').addEventListener('input', renderHistory);
 
   /* ===== Availability by date (admin): a separate panel for vehicles and for drivers =====
      Saving writes only the boxes that were changed, for every date in the range;
