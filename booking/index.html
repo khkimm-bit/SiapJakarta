@@ -156,6 +156,19 @@ fieldset:disabled{opacity:.55}
 .dayhead b{font-weight:700}
 .wkday.today .dayhead{background:var(--brand);color:#FFFFFF}
 .wkday.sun .dayhead b{color:var(--danger)}
+/* Indonesian holidays: libur nasional (red) and cuti bersama (amber) */
+.hol{display:inline-block;max-width:100%;font-size:.66rem;font-weight:500;line-height:1.45;padding:0 6px;border-radius:20px;background:var(--danger-soft);color:var(--danger);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.hol.cuti{background:var(--note-soft);color:var(--note)}
+.dayhead .hol{margin-left:6px}
+.wkday.today .dayhead .hol{background:#FFFFFF}
+.cell .hol{font-size:.6rem;padding:0 4px}
+.cal .cell.holday{background:color-mix(in srgb, var(--danger-soft) 55%, var(--surface))}
+.cal .cell.cutiday{background:color-mix(in srgb, var(--note-soft) 55%, var(--surface))}
+.wk thead th .hol{display:block;margin:2px auto 0;width:max-content}
+.wk td.holcol{background:color-mix(in srgb, var(--danger-soft) 40%, transparent)}
+.wk td.cuticol{background:color-mix(in srgb, var(--note-soft) 40%, transparent)}
+.hol-hint{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:var(--danger-soft);color:var(--danger)}
+.hol-hint.cuti{background:var(--note-soft);color:var(--note)}
 .wkday.today.sun .dayhead b{color:#FFFFFF}
 .wkday.empty-day .dayhead{background:var(--surface);font-weight:400}
 .wkday.empty-day .dayhead b{font-weight:500;color:var(--muted)}
@@ -378,8 +391,10 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
           </div>
           <div class="multi-opts" id="multiOpts" hidden>
             <label class="inline-check"><input type="checkbox" id="skipWeekend" checked> 주말(토·일) 제외</label>
+            <label class="inline-check"><input type="checkbox" id="skipHoliday" checked> 공휴일 제외</label>
             <span class="hint" id="multiInfo"></span>
           </div>
+          <p class="hint hol-hint" id="holHint" hidden></p>
 
           <div class="row2 mt">
             <div><label class="f" for="fRequester">사용자</label><select id="fRequester" required><option value="">불러오는 중…</option></select></div>
@@ -627,6 +642,13 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   // Usage types and weekdays are shown in Indonesian (Seharian = all day, Bandara = airport).
   const timeText=b => b.type==='day' ? 'Seharian' : `${fromMin(b.start)}–${fromMin(b.end)}`;
   const DOW=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];   // Minggu, Senin, … Sabtu
+  // Indonesian holidays from the 휴일 sheet: {'2027-01-01': {name, type: 'libur' | 'cuti'}}
+  let holidays={};
+  const hol=d => holidays[d] || null;
+  // short: drops the "Cuti bersama" prefix (the amber colour already says it) so it fits a calendar cell.
+  const holTag=(d, short) => { const h=hol(d); if (!h) return '';
+    const label = short ? h.name.replace(/^Cuti bersama\s*/i,'') || h.name : h.name;
+    return `<span class="hol ${h.type}" title="${esc(h.name)}${h.type==='cuti'?' (cuti bersama)':' (libur nasional)'}">${esc(label)}</span>`; };
 
   // Calls the Apps Script API. text/plain avoids a CORS preflight; the server returns the full data set after every change.
   const CODE_KEY='bmk-access-code';
@@ -825,6 +847,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     else if (vList.length) vSel.value=(defaultVehicleOf(dSel.value,date) || vAvail[0] || vList[0]).id;
   }
   $('fDate').addEventListener('change', fillSelects);
+  $('fDate').addEventListener('change', updateHolHint);
   // User → their default driver → that driver's default vehicle. Both stay editable.
   // Once the vehicle has been picked by hand it stays put until the form is reset.
   $('fVehicle').addEventListener('change', () => { vehicleLocked=true; });
@@ -846,8 +869,24 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const from=$('fDate').value, to=$('fDateEnd').value;
     if (!$('multi').checked) return from ? [from] : [];
     if (!from || !to || to<from) return [];
-    const out=[]; for (let d=from; d<=to && out.length<62; d=addDays(d,1)) if (!($('skipWeekend').checked && isWeekend(d))) out.push(d);
+    const out=[];
+    for (let d=from; d<=to && out.length<62; d=addDays(d,1))
+      if (!($('skipWeekend').checked && isWeekend(d)) && !($('skipHoliday').checked && hol(d))) out.push(d);
     return out;
+  }
+  // Under the date: say when the chosen day (or a day in the chosen period) is a holiday.
+  function updateHolHint(){
+    const el=$('holHint'), from=$('fDate').value;
+    let text='', cuti=false;
+    if ($('multi').checked && !editingId){
+      const to=$('fDateEnd').value, list=[];
+      for (let d=from; from && to && d<=to && list.length<62; d=addDays(d,1)) if (hol(d)) list.push(d);
+      if (list.length) text=`기간 중 공휴일 ${list.length}일(${list.map(d => fmtMD(d)+' '+hol(d).name).join(', ')})${$('skipHoliday').checked?'은 예약에서 빠집니다.':'도 함께 예약됩니다.'}`;
+    } else if (hol(from)){
+      const h=hol(from); cuti=h.type==='cuti';
+      text=`${fmtMD(from)} (${DOW[dowOf(from)]})은 ${cuti?'공동휴가(cuti bersama)':'인도네시아 공휴일'}입니다: ${h.name}`;
+    }
+    el.textContent=text; el.hidden=!text; el.classList.toggle('cuti', cuti);
   }
   function updateMulti(){
     const on=$('multi').checked;
@@ -860,8 +899,9 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       const n=multiDates().length;
       $('multiInfo').textContent = n ? `총 ${n}일 예약` : '종료일을 확인하세요';
     }
+    updateHolHint();
   }
-  ['multi','skipWeekend','fDate','fDateEnd'].forEach(id => $(id).addEventListener('change', updateMulti));
+  ['multi','skipWeekend','skipHoliday','fDate','fDateEnd'].forEach(id => $(id).addEventListener('change', updateMulti));
 
   $('form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -1063,7 +1103,7 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
 
   function renderDay(date){
     const day=dayList(date), dd=new Date(date+'T12:00:00Z');
-    $('listTitle').textContent=`${dd.getUTCMonth()+1}월 ${dd.getUTCDate()}일 (${DOW[dowOf(date)]}) · 배차 ${day.length}건`;
+    $('listTitle').innerHTML=`${dd.getUTCMonth()+1}월 ${dd.getUTCDate()}일 (${DOW[dowOf(date)]}) ${holTag(date)} · 배차 ${day.length}건`;
     const avail=vehicles.filter(v => vOk(v.id,date)).length, used=new Set(day.map(b => b.vehicleId)).size;
     $('usage').textContent = vehicles.length ? `차량 ${used}/${avail}대 사용` : '';
     $('cards').innerHTML = day.length ? day.map(cardHtml).join('')
@@ -1104,9 +1144,9 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     $('cards').innerHTML = days.map(d => {
       const list=dayList(d), hidden=!me.isAdmin && d<today;
       const shown = hidden ? [] : list;
-      const cls=['wkday', d===today?'today':'', d<today?'past':'', dowOf(d)===0?'sun':'', shown.length?'':'empty-day'].filter(Boolean).join(' ');
+      const cls=['wkday', d===today?'today':'', d<today?'past':'', dowOf(d)===0 || (hol(d)||{}).type==='libur'?'sun':'', shown.length?'':'empty-day'].filter(Boolean).join(' ');
       const badge = hidden ? '' : shown.length ? `<span class="cnt">${shown.length}건</span>` : '<span>배차 없음</span>';
-      return `<section class="${cls}"><button type="button" class="dayhead" data-action="pick-day" data-date="${d}"><b>${mdw(d)}${d===today?' · 오늘':''}</b>${badge}</button>`
+      return `<section class="${cls}"><button type="button" class="dayhead" data-action="pick-day" data-date="${d}"><b>${mdw(d)}${d===today?' · 오늘':''}${holTag(d)}</b>${badge}</button>`
         + (shown.length ? `<div class="day-cards">${shown.map(cardHtml).join('')}</div>` : '') + '</section>';
     }).join('');
   }
@@ -1117,11 +1157,11 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const weekB=bookings.filter(b => b.date>=days[0] && b.date<=days[6]);
     const rows=vehicles.filter(v => days.some(d => vOk(v.id,d)) || weekB.some(b => b.vehicleId===v.id));
     const head=`<thead><tr><th class="veh">차량</th>${days.map(d =>
-      `<th class="${d===today?'today':''}${dowOf(d)===0?' sun':''}" ${canAdd(d)?`data-action="prefill" data-date="${d}" title="이 날짜로 새 배차 등록"`:''}>${mdw(d)}</th>`).join('')}</tr></thead>`;
+      `<th class="${d===today?'today':''}${dowOf(d)===0 || (hol(d)||{}).type==='libur'?' sun':''}" ${canAdd(d)?`data-action="prefill" data-date="${d}" title="이 날짜로 새 배차 등록"`:''}>${mdw(d)}${holTag(d)}</th>`).join('')}</tr></thead>`;
     const body=rows.map(v => `<tr><th class="veh" data-action="prefill" data-vehicle="${esc(v.id)}" title="이 차량으로 새 배차 등록">${plateHtml(v)}<small>${esc(v.model)}</small></th>${days.map(d => {
       const hidden=!me.isAdmin && d<today;
       const list=hidden ? [] : weekB.filter(b => b.date===d && b.vehicleId===v.id).sort((a,b) => a.start-b.start);
-      const cls=[d===today?'today':'', d<today?'past':'', !vOk(v.id,d)?'off':''].filter(Boolean).join(' ');
+      const cls=[d===today?'today':'', d<today?'past':'', !vOk(v.id,d)?'off':'', hol(d)?(hol(d).type==='cuti'?'cuticol':'holcol'):''].filter(Boolean).join(' ');
       const addable=canAdd(d, v.id);
       return `<td class="${cls}${addable?' addable':''}" ${addable?`data-action="prefill" data-date="${d}" data-vehicle="${esc(v.id)}" title="${esc(v.plate)} · ${mdw(d)} 새 배차 등록"`:''}>${list.map(b => {
         const dr=dById(b.driverId), u=uById(b.requesterId);
@@ -1144,7 +1184,8 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
     const inMonth=days.filter(d => d.slice(0,7)===month);
     const total=inMonth.reduce((n,d) => n+dayList(d).length, 0);
     $('listTitle').textContent=`${first.slice(0,4)}년 ${Number(first.slice(5,7))}월 · 배차 ${total}건`;
-    $('usage').textContent = isWide() ? '날짜 칸: 새 배차 등록 · 날짜 숫자: 그날 보기' : '날짜를 누르면 그날 배차를 봅니다';
+    $('usage').innerHTML = (isWide() ? '날짜 칸: 새 배차 등록 · 날짜 숫자: 그날 보기' : '날짜를 누르면 그날 배차를 봅니다')
+      + ' <span class="hol libur">공휴일</span> <span class="hol cuti">공동휴가</span>';
     if (!loaded){ $('cards').innerHTML='<p class="empty">불러오는 중…</p>'; return; }
     const head=['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(w => `<div class="dow${w==='Min'?' sun':''}">${w}</div>`).join('');
     const cells=days.map(d => {
@@ -1153,12 +1194,13 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
       if (d<today) cls.push('past');
       if (d===today) cls.push('today');
       if (dowOf(d)===0) cls.push('sun');
+      if (hol(d)) cls.push(hol(d).type==='cuti' ? 'cutiday' : 'holday sun');
       const names=list.map(b => { const u=uById(b.requesterId);
         return `<span class="nm" title="${esc(timeText(b)+' · '+(u?u.name:'')+' · '+dName(b.driverId))}">${miniPlate(b)}<b>${b.type==='day'?'Seharian':fromMin(b.start)}</b><span>${esc(u?u.name:'')}</span></span>`; }).join('');
       const more='';
       // Cell: start a booking on this date (wide screens) or open the day (phones). Day number: open the day.
       return `<div class="${cls.join(' ')}" data-action="${canAdd(d)?'prefill':'pick-day'}" data-date="${d}" title="${canAdd(d)?'이 날짜로 새 배차 등록':''}">
-        <button type="button" class="num" data-action="pick-day" data-date="${d}" title="이 날 자세히 보기" aria-label="${mdw(d)} 배차 ${list.length}건">${Number(d.slice(8))}</button>
+        <button type="button" class="num" data-action="pick-day" data-date="${d}" title="이 날 자세히 보기" aria-label="${mdw(d)} 배차 ${list.length}건">${Number(d.slice(8))}</button>${holTag(d, true)}
         ${list.length?`<span class="cnt">${list.length}건</span><span class="dots">${list.slice(0,4).map(miniPlate).join('')}${list.length>4?`<span class="more">+${list.length-4}</span>`:''}</span>${names}${more}`:''}
       </div>`;
     }).join('');
@@ -1390,6 +1432,8 @@ table.wk{width:100%;min-width:700px;border-collapse:collapse;table-layout:fixed;
   function apply(data){
     me={isAdmin: data.role==='admin'}; vehicles=data.vehicles; drivers=data.drivers; users=data.users;
     bookings=data.bookings; availability=data.availability; loaded=true;
+    holidays={}; (data.holidays||[]).forEach(h => { holidays[h.date]=h; });
+    updateHolHint();
     $('roleBadge').hidden=!me.isAdmin;
     $('manageTab').hidden=!me.isAdmin;
     if (!me.isAdmin && view==='manage') go('book');
